@@ -1,0 +1,37 @@
+# Data and outputs (never commit; see CLAUDE.md)
+/data/
+/runs/
+/scratch/
+# Shared discovery bundle unpacked inside the clone (teammates' laptops)
+/freeze1a_seed0_discovery/
+# B1 files shared via the Drive, not git (scores parquet, fitted models, SHA256SUMS)
+/results/bottomup/B1/
+*.pt
+*.pth
+*.ckpt
+*.npy
+*.npz
+*.parquet
+*.h5
+*.hdf5
+*.tar
+*.root
+*.joblib
+
+# Python
+__pycache__/
+*.egg-info/
+.venv/
+.venv-physics/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Editors / OS
+.DS_Store
+.vscode/
+.idea/
+
+# Local Claude Code settings
+.claude/settings.local.json
+.claude/worktrees/

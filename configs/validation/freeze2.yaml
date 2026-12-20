@@ -1,0 +1,77 @@
+# Freeze 2 claim list (docs/PREREG.md, "Freeze 2"; DECISIONS.md, Nov 30 and "Freeze 2"). Run once
+# on validation after the freeze-2 tag:
+#   python scripts/validate_claims.py --claims configs/validation/freeze2.yaml --split validation
+# The same file run on discovery checks the runner (expect_* = discovery values; claim kinds in
+# src/jetsae/validate.py). On validation the expect_* fields only report differences; they decide
+# nothing. Every primary claim is decided by its "holds" column in claims.csv.
+part_run: part_seed0
+atlas_config: configs/atlas/full_L2.yaml       # jet settings only (summaries, D1 cells, min_cell)
+# 10 random dictionaries for Family 1 and the mass-only rows (Freeze 2 review; discovery used 3).
+# The D2 row sets its own seeds (1-3, as rule D2 on discovery).
+random_dict_seeds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+drop_jets_undefined_in: [mass, multiplicity, lead_pt_frac, C1_b1, C2_b1, D2_b1, C1_b2, C2_b2, D2_b2, C3_b1, C3_b2, N3_b1, N3_b2, tau1, tau2, tau3, tau21, tau32]
+seed: 0
+claims:
+  # ── Family 1: single latents and the #565 group. Bonferroni over 4 claims: each is tested at
+  #    the 98.75th percentile of its random pool, with no extra margin (D1's +0.05 dropped).
+  #    Score: |matched ρ| within D1's mass × multiplicity × p_T cells (atlas config nuisances),
+  #    with the summary fixed on discovery; sign must match discovery. Pool: the 1,000 random
+  #    latents nearest in firing rate over the 10 dictionaries (discovery: 200 over 3), so that
+  #    the 98.75th percentile is not set by the 2-3 highest pool members.
+  - {id: F2-1, family: 1, kind: single_latent, site: L3, latent: 60, observable: tau32,
+     score: rho, classes: [top], summary: max, sign: -1, pool_size: 1000, percentile: 98.75,
+     margin: 0.0, expect_top_score: 0.3407}
+  - {id: F2-2, family: 1, kind: single_latent, site: L3, latent: 64, observable: lead_pt_frac,
+     score: rho, classes: [top, qcd], summary: ptw, sign: 1, pool_size: 1000, percentile: 98.75,
+     margin: 0.0, expect_top_score: 0.4391, expect_qcd_score: 0.5582}
+  - {id: F2-3, family: 1, kind: single_latent, site: L4, latent: 565, observable: tau32,
+     score: rho, classes: [top], summary: ptw, sign: -1, pool_size: 1000, percentile: 98.75,
+     margin: 0.0, expect_top_score: 0.4099}
+  # group probe: least squares on the 4 members' per-jet summaries (each member with the summary
+  # the discovery fs4 selection chose it with), fit on one half of top jets, held-out R² on the
+  # other, against 1,000 random-dictionary groups matched member by member on firing rate (each
+  # group within one dictionary, the 10 dictionaries in turn)
+  - {id: F2-4, family: 1, kind: group_probe, site: L4, latents: [565, 206, 448, 285],
+     summaries: [mean, ptw, ptw, max], observable: tau32, population: top, n_groups: 1000,
+     n_near: 20, percentile: 98.75}
+
+  # ── Family 2: representation claims, each with its own threshold, each must pass alone.
+  - {id: F2-5, family: 2, kind: span_reproducibility, sites: [L0, L1, L2, L3, L4],
+     quantities: [mass, tau32, C3_b1, N3_b2, lead_pt_frac], populations: [top, qcd],
+     n_latents: 4, n_random_groups: 200, percentile: 95, min_cases: 40, expect_n_above: 47}
+  # raw coordinates get the same three summaries as SAE latents (Freeze 2 review)
+  - {id: F2-6, family: 2, kind: basis_comparison, sites: [L0, L1, L2, L3, L4],
+     quantities: [mass, tau32, C3_b1, N3_b2, lead_pt_frac], populations: [top, qcd], k: 4,
+     raw_summaries: [mean, max, ptw], sae_summaries: [mean, max, ptw], n_draws: 3,
+     min_cases: 40, min_median_gap: 0.05, expect_n_raw_better: 48, expect_median_gap: 0.1329}
+  - {id: F2-7, family: 2, kind: training_contrast, sites: [L1, L2, L3, L4], observable: tau32,
+     population: top, control_part_run: part_random_s0, n_draws: 3, min_ratio: 2.0,
+     expect_ratio_L1: 2.4217, expect_ratio_L2: 2.9370, expect_ratio_L3: 3.2014,
+     expect_ratio_L4: 3.4003}
+
+  # ── Secondary replications in the runner (reported next to their discovery values; not
+  #    corrected, decide nothing). The rest of the secondary list runs through the discovery
+  #    scripts with configs/atlas/validation/ (docs/PREREG.md, Freeze 2, secondary table).
+  # mass-only control: same pool settings as F2-1 / F2-3, D1 cells replaced by 20 mass bins
+  - {id: S-mass-60, family: secondary, kind: single_latent, site: L3, latent: 60,
+     observable: tau32, score: rho, classes: [top], summary: max, sign: -1, pool_size: 1000,
+     percentile: 98.75, margin: 0.0, nuisances: {mass: 20}, expect_top_score: 0.43}
+  - {id: S-mass-565, family: secondary, kind: single_latent, site: L4, latent: 565,
+     observable: tau32, score: rho, classes: [top], summary: ptw, sign: -1, pool_size: 1000,
+     percentile: 98.75, margin: 0.0, nuisances: {mass: 20}, expect_top_score: 0.52}
+  # F2-6 with a fourth summary (min) for raw coordinates, as in FOLLOWUP.md section 4
+  - {id: S-basis-4summaries, family: secondary, kind: basis_comparison,
+     sites: [L0, L1, L2, L3, L4], quantities: [mass, tau32, C3_b1, N3_b2, lead_pt_frac],
+     populations: [top, qcd], k: 4, raw_summaries: [mean, max, min, ptw],
+     sae_summaries: [mean, max, ptw], n_draws: 3, min_cases: 40, min_median_gap: 0.05,
+     expect_n_raw_better: 48, expect_median_gap: 0.1329}
+  # rule D2 as on discovery (3 random dictionaries)
+  - {id: S-D2-leadpt-L1, family: secondary, kind: group, site: L1, observable: lead_pt_frac,
+     population: qcd, k_max: 4, margin: 0.05, random_dict_seeds: [1, 2, 3],
+     expect_margin: 0.1781}
+  - {id: S-logit-tau32-top, family: secondary, kind: descriptive, statistic: logit_rho,
+     observable: tau32, population: top, expect_value: -0.7095,
+     jets_defined_for: [logit, mass, multiplicity, lead_pt_frac, tau32, tau21, D2_b1, C2_b1, N3_b1, C3_b1]}
+  - {id: S-logit-mass-qcd, family: secondary, kind: descriptive, statistic: logit_rho,
+     observable: mass, population: qcd, expect_value: 0.9388,
+     jets_defined_for: [logit, mass, multiplicity, lead_pt_frac, tau32, tau21, D2_b1, C2_b1, N3_b1, C3_b1]}

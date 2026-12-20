@@ -1,0 +1,17 @@
+# SAE training-length study (docs/DECISIONS.md, Freeze 1 amendment). The learning rate is
+# constant and the batch order depends only on the SAE seed, so the snapshot at step N of one
+# long run is the N-step SAE (checked in tests/test_repro.py and against the 15k sweep SAEs).
+base: configs/sae/sweep_seed0.yaml
+sites: [L1, L3]
+seeds: [0, 1, 2]
+picks: {L0: 2, L1: 8, L2: 8, L3: 8, L4: 8}     # Freeze 1 expansions (k = 8)
+n_steps: 135000
+snapshots: [15000, 30000, 45000, 60000, 90000, 135000]
+rule:                         # fixed before results (Theo, Nov 25)
+  fvu_within: 0.02            # FVU within 2% of its best value across snapshots
+  count_within: 0.10          # qualifying-latent count within 10% of its maximum
+  max_d_ce: 0.001             # mean ΔCE ≤ 0.001 nats/jet and mean ΔAUC ≤ 0.001: the SAE-selection
+  max_d_auc: 0.001            # bar (replaced "ΔCE no worse than at 15k", Nov 25, no noise allowance)
+  # before any FVU rise; one length for all
+  # sites (the shortest snapshot meeting the rule at every studied site); stop if the pick
+  # is the last snapshot and both curves still climb past the tolerances from the one before.

@@ -1,0 +1,13 @@
+# Freeze 3 inputs fit on `discovery` and frozen by hash (scripts/rq3_freeze3_inputs.py;
+# DECISIONS.md, Dec 1 "Freeze 3 controls"). The output file and its SHA-256 are named in
+# configs/rq3/freeze3.yaml (frozen_inputs).
+part_run: part_seed0
+split: discovery            # never anything else
+site: L4
+alpha: 1.0                  # part B's ridge penalty (standardized features, normal-score target)
+ridge:                      # declared expected-null arm: the probe's weight direction
+  - {prop: tau32, class: top}
+  - {prop: mass, class: qcd}
+residual:                   # arm P2: tau32 beyond mass and multiplicity, linear, within class
+  prop: tau32
+  given: [mass, multiplicity]

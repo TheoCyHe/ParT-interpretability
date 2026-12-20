@@ -1,0 +1,15 @@
+# Sparse-code export of the Freeze 1 SAE picks (docs/DECISIONS.md "Freeze 1"; layout in
+# docs/PIPELINE.md "Sparse-code export"). Encoded once on Bouchet; teammates never re-encode.
+part_run: part_seed0
+freeze: freeze-1
+splits: [discovery, validation, causal]      # only discovery is staged for sharing now
+picks:                                       # sae_run and SHA-256 exactly as frozen
+  L0: {run: topk_k8_x2_s0, sha256: 5d9d5f5b11483159c64ff0557769be9753dcbce4bc72e5845371a8df852fd82e}
+  L1: {run: topk_k8_x8_s0, sha256: 61eaf66812ba7297b076014c53cfd86ffa7b7625f59835745bc3eb3bf8fa5d0d}
+  L2: {run: topk_k8_x8_s0, sha256: c538dbf23ab2c8d01a05a098cdb147fe7192aceddeafe410ac017a03abe183fc}
+  L3: {run: topk_k8_x8_s0, sha256: 4fd2e17cf693bce18f4bef4a08334f40a9b6dbee90798175258c9adec192c512}
+  L4: {run: topk_k8_x8_s0, sha256: 3fb5f4ca82ce77873fcc8bc69fe6e42bbd1040de1b76401c95cc5c2571272d12}
+dense_sites: [Cls0, Cls1]                    # no SAEs there: dense class-token activations
+batch_rows: 262144
+verify_rows: 20000                           # rows re-encoded per site/split as a check
+seed: 0

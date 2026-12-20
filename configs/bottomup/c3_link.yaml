@@ -1,0 +1,14 @@
+# C3 groundwork: link B1's observable surrogate to the class-token curve (C3 step 3, the
+# optional extra of B1 in docs/planning/guide-daniel.md). Discovery only, declared as C3:
+# nothing here is a freeze-2b candidate; claim-worthy findings go to freeze-2c with C3.
+# Runner: scripts/c3_curve_link.py. Input: B1's cross-fitted surrogate scores (every jet
+# predicted by a surrogate that never saw it).
+part_run: part_seed0
+codes_freeze: freeze-1a
+surrogate_scores: results/bottomup/B1/surrogate_scores.parquet
+sites: [Cls0, Cls1]
+n_pcs: 3
+residual_bins: 100        # off-curve residual: class token minus its mean in equal-count logit
+                          # bins (as discovery REPORT section 8b, scripts/cls_pca.py)
+arc_nodes: 300           # k-means nodes for the arc-length curve coordinate (no logit used)
+seed: 0

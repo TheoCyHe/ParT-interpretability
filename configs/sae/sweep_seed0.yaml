@@ -1,0 +1,30 @@
+# TopK SAE sweep on the primary model (ParT seed 0, best-val), all 7 sites.
+# Selection is decided together after the sweep (docs/DECISIONS.md, Nov 24, item 5), from
+# label-free fidelity and sparsity metrics only.
+part_run: part_seed0
+split: sae_train             # SAEs train here; 5% of its jets are held out for FVU/dead/L0
+holdout_frac: 0.05
+seed: 0                      # SAE seed, hold-out draw, geometric-median sample
+sites: [L0, L1, L2, L3, L4, Cls0, Cls1]
+arch: topk                   # main SAE; batchtopk is an optional variant (not swept here)
+grid:
+  k: [4, 8, 16]
+  expansion: [2, 4, 8, 16]   # n_latents = 128 * expansion
+train:
+  lr: 1.0e-3                 # set from the pilot (docs/DECISIONS.md); held-out FVU, label-free
+  k_aux: 64
+  aux_coef: 0.03125          # 1/32, as in the ESM-2 release
+  weight_decay: 0.01         # AdamW default, not on b_dec (ESM-2 release)
+  grad_clip: 1.0
+  dead_rows_threshold: 1000000
+  particle: {batch_size: 4096, n_steps: 15000}   # ~4.4 epochs over ~13.9M training tokens
+  class: {batch_size: 1024, n_steps: 10000}      # ~36 epochs over ~284k training jets
+gm_sample: 100000            # rows for the geometric-median b_dec init (scaled space)
+splice:
+  split: part_val            # never part_test
+  batch_size: 512
+pilot:
+  sites: [L2, Cls0]
+  k: 8
+  expansion: 8
+  lrs: [2.0e-4, 1.0e-3, 3.0e-3]

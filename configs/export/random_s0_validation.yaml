@@ -1,0 +1,36 @@
+# Validation codes of the random-weight ParT control's SAEs, added to the existing control export
+# (scripts/export_codes.py --add-splits; docs/PREREG.md "Freeze 2", secondary replications).
+# Same SAEs, settings and checks as configs/export/random_s0.yaml; only the split differs.
+part_run: part_random_s0
+freeze: none (control)
+out_subdir: codes/control/part_random_s0
+splits: [validation]
+picks:
+  L0:
+    run: topk_k8_x2_s0_step90000
+    sha256: null
+    check_seeds: {1: {run: topk_k8_x2_s1_step90000, sha256: null}, 2: {run: topk_k8_x2_s2_step90000, sha256: null}}
+  L1:
+    run: topk_k8_x8_s0_step90000
+    sha256: null
+    check_seeds: {1: {run: topk_k8_x8_s1_step90000, sha256: null}, 2: {run: topk_k8_x8_s2_step90000, sha256: null}}
+  L2:
+    run: topk_k8_x8_s0_step90000
+    sha256: null
+    check_seeds: {1: {run: topk_k8_x8_s1_step90000, sha256: null}, 2: {run: topk_k8_x8_s2_step90000, sha256: null}}
+  L3:
+    run: topk_k8_x8_s0_step90000
+    sha256: null
+    check_seeds: {1: {run: topk_k8_x8_s1_step90000, sha256: null}, 2: {run: topk_k8_x8_s2_step90000, sha256: null}}
+  L4:
+    run: topk_k8_x8_s0_step90000
+    sha256: null
+    check_seeds: {1: {run: topk_k8_x8_s1_step90000, sha256: null}, 2: {run: topk_k8_x8_s2_step90000, sha256: null}}
+dense_sites: [Cls0]                   # supplies jets/validation.parquet (label, random-model logit)
+qualifying:                           # dir set on the command line (--qualifying-dir)
+  dir: null
+  pattern: "{site}_qualifying.csv"
+bundle: false
+batch_rows: 262144
+verify_rows: 20000
+seed: 0

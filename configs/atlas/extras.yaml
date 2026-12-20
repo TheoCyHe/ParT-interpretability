@@ -1,0 +1,40 @@
+# Discovery analyses decided Nov 26 (DECISIONS.md, "framing and Freeze 2/3 direction", item C),
+# on `discovery` only. Site-independent settings; each script also takes the site's atlas
+# config (configs/atlas/full_L<i>.yaml) for the jets, observables and nuisances.
+# Where something is selected (a group, a best-k set), it is selected on one half of the jets
+# and scored on the other.
+seed: 0
+quantities: [mass, tau32, C3_b1, N3_b2, lead_pt_frac]   # C3/N3: the part B choices of β
+populations: [top, qcd]                # within class only
+
+baselines:                             # C2: accuracy vs number of directions
+  k_max: 8                             # forward stepwise selection, as part B (rule D2)
+  n_draws: 3                           # random 50/50 splits of each class, shared by all sets
+  train_frac: 0.5
+  pca_rows: 500000                     # discovery particles used for the principal components
+  signed_summaries: [mean, max, min, ptw]   # PCA and raw coordinates (signed); SAE/random: mean, max, ptw
+
+floors:                                # C5
+  quantities: [mass, tau32]            # probe on the SAE error x − x̂ (and on x̂, x)
+  null_quantities: [jet_phi, jet_abs_eta]   # φ: invisible to the model; |η|: visible, irrelevant
+  shuffled: true                       # shuffled-target rows (dense probe, SAE k-sparse probe)
+
+mass_control:                          # C4: association with the property holding mass fixed
+  targets:                             # the discovery candidates' own specification
+    - {site: L3, latent: 60, observable: tau32, classes: [top], summary: max}
+    - {site: L4, latent: 565, observable: tau32, classes: [top], summary: ptw}
+    - {site: L2, latent: 205, observable: tau32, classes: [top], summary: ptw}
+    - {site: L3, latent: 64, observable: lead_pt_frac, classes: [top, qcd], summary: ptw}
+  mass_bins: 20                        # equal-count mass bins within the class
+  pool_sizes: [50, 200]                # rate-matched random latents (D1 pool; validation pool)
+  margin: 0.05                         # the D1 margin, as a reporting bar
+
+subspaces:                             # C1
+  max_group: 16                        # co-activation groups: dendrogram clusters of 2..16 latents
+  size_buckets: [[2, 2], [3, 4], [5, 8], [9, 16]]
+  token_sample: 2000000                # particles used for co-activation counts
+  n_random_groups: 200                 # rate-matched random groups per size bucket
+  fs_latents: 4                        # cross-seed: the first 4 distinct latents of forward selection
+  token_labels: [subjet0, subjet1, subjet2]   # particle level, top jets
+  token_jets: 4000                     # particle-level probe: jets (all their particles), half to fit
+  tuning_bins: 10

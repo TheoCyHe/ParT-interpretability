@@ -1,0 +1,59 @@
+# Validation copy of configs/atlas/full_L2.yaml for the Freeze 2 secondary replications (docs/PREREG.md, "Freeze 2").
+# Identical except split: validation. Locked until the freeze-2 tag (jetsae.guard).
+# Atlas full run at L2 (DECISIONS.md Nov 26, "atlas decisions (Theo)"), on
+# `discovery` only (CLAUDE.md hard rule 4; enforced by jetsae.guard). Inputs: the Freeze 1a
+# export ($JETSAE_DATA/codes/freeze-1a/part_seed0/) and the site's discovery activation
+# cache ($JETSAE_SCRATCH/acts/part_seed0/L2/discovery/, for the dense probe and the random
+# dictionary). Outputs: results/atlas/part_seed0/<run>/<part>/.
+part_run: part_seed0
+freeze: freeze-1a
+split: validation
+site: L2
+seed: 0
+
+jet:                                   # parts A (single latents) and B (k-sparse probes)
+  observables: [mass, multiplicity, lead_pt_frac, C1_b1, C2_b1, D2_b1, C1_b2, C2_b2, D2_b2, C3_b1, C3_b2, N3_b1, N3_b2, tau1, tau2, tau3, tau21, tau32]
+  summaries: [mean, max, ptw]
+  populations: [pooled, top, qcd]
+  nuisances: {mass: 5, multiplicity: 5, jet_pt: 3}   # quantile bins per population
+  min_cell: 50                         # cells with fewer jets are skipped
+  n_perm: 1000                         # best-of-N permutation null
+  n_boot: 200                          # Poisson bootstrap over jets
+  random_dict_seeds: [1, 2, 3]         # random TopK dictionaries (same size, k, b_dec, scale)
+  pool_size: 50                        # rate-matched random latents per qualifying latent (D1)
+  d1_margin: 0.05                      # rule D1: score >= pool q95 + margin (DECISIONS Nov 26)
+  d1_top_only: [tau32, C3_b1, C3_b2, N3_b1, N3_b2]   # third-prong observables: top jets alone suffice (Nov 26)
+  d2_margin: 0.05                      # rule D2: k-sparse R2 >= best random + margin, k <= 4
+  tuning_bins: 10                      # equal-count observable bins for tuning curves / eta
+  probe:
+    observables: [mass, multiplicity, lead_pt_frac, tau21, tau32, D2_b1, C3_b1, N3_b2]
+    k_max: 8
+    n_draws: 3                         # random 50/50 train/test splits of the population
+    train_frac: 0.5
+    alpha: 1.0                         # ridge, as the mass-probe replication
+    target_transform: normal_scores    # rank → Φ⁻¹; raw mass also reported as a check
+
+tokens:                                # part C
+  labels: [subjet3, w_pair]            # subjet3 one-vs-rest per subjet; w_pair top only
+  populations: [top, qcd]              # w_pair: top only
+  rank_edges: [0, 1, 3, 6, 11, 21, 41] # p_T-rank bins: 0 | 1-2 | 3-5 | 6-10 | 11-20 | 21-40 | 41+
+  dr_edges: [0.0, 0.05, 0.1, 0.2, 0.4] # ΔR-to-axis bins: ... | ≥ 0.4
+  n_boot: 100
+  dense_max_train: 400000              # dense reference: training particles (subsampled)
+  dense_C: 1.0                         # inverse L2 strength of the logistic regression
+
+control:                               # positive control and per-latent description
+  n_jets: 20000                        # random discovery jets (all their particles)
+  n_dict_draws: 1000                   # dictionary-level control: draws of equal-size random sets
+  probe_jets: 2000                     # particle-level k-sparse probe: jets (all their particles)
+  probe_draws: 3                       # 50/50 splits by jet
+  k_max: 8
+  n_boot: 100
+
+cls:                                   # part D
+  sites: [Cls0, Cls1]
+  n_pcs: 4
+  residual_bins: 100                   # logit bins for the off-curve residual (appendix)
+  observables: [mass, multiplicity, lead_pt_frac, tau32, tau21, D2_b1, C2_b1, N3_b1, C3_b1]
+
+# no part E in the full run (machinery verified; Freeze 3 picks its targets)

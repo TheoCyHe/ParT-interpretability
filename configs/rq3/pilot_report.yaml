@@ -1,0 +1,9 @@
+# Collects the RQ3 pilot jobs ("discovery pilot") into results/atlas/part_seed0/discovery/rq3_pilot_*
+# (scripts/rq3_pilot_report.py). Jobs: scripts/slurm/rq3_pilot.sh, Nov 28.
+part_run: part_seed0
+jobs:
+  - job34946250      # arm 1: single latents (L3 #60, L3 #64, L4 #565, L2 #205), 200 controls each
+  - {job: job34946251, arms: [group, ridge, span, scan]}   # arms 2, 5, 6, 7
+  # arms 3-4 rerun with the MLP also on the jet mean alone and the jet max alone (same seeds and
+  # jets; outcomes identical to job34946251's)
+  - {job: job34947537, arms: [leace, conditional]}

@@ -1,0 +1,10 @@
+# Inputs for the RQ3 pilot fixed on `discovery` (DECISIONS.md, Nov 27 "after the follow-ups",
+# items 3 and 4). Read by src/jetsae/rq3_inputs.py. Each site's job folder holds
+# coverage/patterns/patterns_<site>.npz (+ manifest with SHA-256 per array) and
+# structure/fs4_groups.csv. Jobs: scripts/slurm/latent_structure.sh (Nov 27-28).
+jobs:
+  L0: results/atlas/part_seed0/job34918811
+  L1: results/atlas/part_seed0/job34916143
+  L2: results/atlas/part_seed0/job34916142
+  L3: results/atlas/part_seed0/job34916140
+  L4: results/atlas/part_seed0/job34916141

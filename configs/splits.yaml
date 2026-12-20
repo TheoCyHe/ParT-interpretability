@@ -1,0 +1,20 @@
+# Row ranges [start, stop) into the ParT-repo TopLandscape parquet files.
+# File lengths (verified Nov 24, 2026): train 1,210,999, val 402,999, test 403,999. Every
+# range below is 49-51% top; see results/data_report/ (scripts/inspect_raw.py).
+part_train: {file: train, start: 0,      stop: 200000}
+part_val:   {file: val,   start: 0,      stop: 50000}
+part_test:  {file: test,  start: 0,      stop: 50000}
+sae_train:  {file: train, start: 200000, stop: 500000}
+discovery:  {file: train, start: 500000, stop: 600000}
+validation: {file: train, start: 600000, stop: 700000}
+# `causal` is the parent range of the two causal halves (DECISIONS.md, Dec 1, "causal halves").
+# Its caches (observables, activations, codes) and the duplicate exclusions keep this name, but
+# it is not an analysis split: analysis reads causal_a or causal_b (jetsae.guard).
+causal:     {file: train, start: 700000, stop: 800000}
+# The halves alternate rows of the parent range (jetsae.data.split_mask): causal_a = even
+# rows (row - 700000 even, i.e. even jet_id), causal_b = odd rows. They are views of the
+# parent's files (jetsae.analysis_data), with the parent's duplicate exclusions.
+# causal_a: Freeze 3 (RQ3), opens at tag freeze-3. causal_b: causal tests of bottom-up
+# findings (Freeze 3b), opens at tag freeze-3b. Counts: results/data_report/causal_halves/.
+causal_a:   {file: train, start: 700000, stop: 800000, every: 2, phase: 0, parent: causal}
+causal_b:   {file: train, start: 700000, stop: 800000, every: 2, phase: 1, parent: causal}

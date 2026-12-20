@@ -1,0 +1,52 @@
+# B4: which SAE latents the score uses (attribution with frequency and redundancy controls), and
+# what the #565 group carries. Discovery only; plan approved by Theo Dec 2, 2026
+# (docs/DECISIONS.md, Dec 2 "B2 and B4"). Half A (selection) = the Freeze 3 check's 40,000 jets;
+# half B (evaluation) = the other discovery jets (src/jetsae/bottomup.py).
+# Runners: scripts/b4_attribution.py (attributions, half A and B), scripts/b4_effects.py
+# (switch-offs on half B); tables: scripts/b4_report.py.
+part_run: part_seed0
+random_part_run: part_random_s0
+random_part_which: random      # checkpoint runs/part/part_random_s0/random.pt (configs/part/random_s0.yaml)
+random_codes_subdir: codes/control/part_random_s0
+seed: 0
+batch_size: 512
+grad_batch_size: 256         # full forward + backward at L0-L4
+inputs: configs/rq3/inputs.yaml   # frozen discovery pattern statistics (pooled means) + fs4 groups
+
+props: [tau32, mass, N3_b2, multiplicity, lead_pt_frac]   # jets with any undefined are dropped
+
+attribution:
+  sites: [L0, L1, L2, L3, L4]
+  seed_sites: [L3, L4]       # also attribute with SAE seeds 1 and 2 (cross-seed partners)
+  ranking: mean_abs_attr     # primary (fixed before looking); secondary: |mean_attr|
+  n_top_saved: 20
+  # b4_effects picks its latents from the half-A rows of an attribution run (--attr <run dir>)
+
+effects:
+  sites: [L3, L4]
+  top_n: 10                  # firing-rate controls, observable regressions
+  curve_sizes: [1, 2, 5, 10, 20]
+  curve_controls: 100        # random sets matched member by member on firing rate (class)
+  k_nearest: 20
+  n_pool: 50                 # two-sided firing-rate pool (as Freeze 3)
+  group: [565, 206, 448, 285]   # the #565 group at L4 (τ₃₂ fs4 group, top jets)
+  regression_seed: 11
+  sweep:
+    thresholds: [0.3, 0.5, 0.7, 0.9]   # signed decoder cosine with the seed latent
+    n_controls: 100
+    top_per_site: 10
+    sites: [L4, L3]          # L4 first
+
+# Harness settings (jetsae.rq3_freeze3.Harness)
+checks:
+  props: [tau32, mass]
+  n_particles: 1000
+  mlp_hidden: 64
+  mlp_epochs: 40
+correlations:
+  - [tau32, top]
+  - [mass, qcd]
+  - [mass, top]
+  - [tau32, qcd]
+  - [lead_pt_frac, top]
+  - [lead_pt_frac, qcd]

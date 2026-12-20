@@ -1,0 +1,7 @@
+# Jet observables (PLAN.md list; definitions in src/jetsae/observables.py and
+# docs/DECISIONS.md, Nov 24 "start of the SAE stretch", item 7).
+# Output: $JETSAE_DATA/observables/<split>.parquet (one row per jet) and
+# <split>_tokens.parquet (one row per token among the leading 128).
+splits: [sae_train, discovery, validation, causal]   # duplicates excluded, as everywhere
+plot_split: sae_train        # top vs QCD sanity plots (no latents involved)
+seed: 0                      # unused (deterministic); kept for the config convention

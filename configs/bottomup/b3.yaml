@@ -1,0 +1,45 @@
+# B3: energy-flow (EFP) search on what the 18 observables miss. Discovery only.
+# Plan: docs/planning/guide-josh.md, task B3 and its "Update, Dec 7". Runner: scripts/b3_efp.py.
+# Selection on discovery half A, every reported number on half B (jetsae.bottomup halves).
+part_run: part_seed0
+seed: 0
+
+b1:                          # B1's cross-fitted surrogate scores (B1.md section 2.6)
+  path: bottomup/B1/surrogate_scores.parquet      # relative to $JETSAE_DATA
+  sha256: c2c22e1da229f3e013180f2c6b84526f6b3b913b499d0a9c0e6d597766c42ad7
+  expect: {n_jets: 99354, n_half_a: 40000, n_missing: 1}
+
+efp:
+  out: bottomup/B3/efp_discovery.parquet          # relative to $JETSAE_DATA; not in git
+  n_jobs: 4
+  # kappa = 1 and beta > 0: IRC safe. kappa != 1: NOT IRC safe (flagged everywhere).
+  sets:
+    - {name: b1,   dmax: 5, beta: 1.0, kappa: 1.0, connected_only: false}  # main set (102 graphs)
+    - {name: b05,  dmax: 4, beta: 0.5, kappa: 1.0, connected_only: true}
+    - {name: b2,   dmax: 4, beta: 2.0, kappa: 1.0, connected_only: true}
+    - {name: k05,  dmax: 4, beta: 1.0, kappa: 0.5, connected_only: true}   # soft particles weigh more
+    - {name: k2,   dmax: 4, beta: 1.0, kappa: 2.0, connected_only: true}   # hard particles weigh more
+
+surrogate:                   # B1's primary score surrogate (jetsae.b1.make_model 'gbm', defaults)
+  kind: gbm
+  params: {}
+
+search:
+  targets: [toptop, topqcd]  # toptop = main (pairs of two top jets); topqcd = second
+  seeds: [0, 1]              # each seed: its own pair sample, half-A folds and GBM seed
+  rounds: 5
+  n_pairs_a: 1000000         # pairs drawn on half A per round (misordered ones are kept)
+  n_folds_a: 2               # out-of-fold surrogate on half A, so misordered pairs are honest
+
+evaluate:
+  n_pairs_b: 2000000         # fixed half-B pairs per kind (toptop, topqcd)
+  n_boot: 200                # Poisson bootstrap of half-B jets, nothing refitted (first search seed)
+  n_pairs_boot: 300000       # first pairs of each kind used inside the bootstrap
+  n_random_efp: 20           # control: add one EFP drawn at random from the pool
+  heavy_qcd:                 # check: heavy, top-like QCD jets; cut chosen on half A
+    mass_grid: [90, 100, 110, 120, 130, 140, 150, 160]
+    rule: "smallest cut at which the mean squared disagreement of QCD jets above it is at least twice that of all QCD jets (half A, B1 cross-fitted file)"
+
+mlpcheck:                    # step mlpcheck: is the MLP surrogate's gain from the EFPs real?
+  seeds: [0, 1, 2]
+  n_random_sets: 2           # random EFP sets of the same size as the main search's

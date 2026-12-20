@@ -1,0 +1,12 @@
+# SAE reproducibility check across SAE seeds (label-free). Freeze 1 is not changed by this.
+# Training recipe, hold-out and b_dec init come from the sweep config; only the SAE seed
+# (and, per arm, the dictionary size or training length) varies.
+base: configs/sae/sweep_seed0.yaml
+sites: [L0, L1, L2, L3, L4]
+seeds: [0, 1, 2]
+arms:
+  pick:      {sites: [L0, L1, L2, L3, L4], k: 8, expansion: pick}             # Freeze 1
+  x2:        {sites: [L1, L2, L3, L4], k: 8, expansion: 2}                    # smaller dicts
+  x4:        {sites: [L1, L2, L3, L4], k: 8, expansion: 4}
+  pick_45k:  {sites: [L1, L3], k: 8, expansion: pick, n_steps: 45000, suffix: _45k}  # 3x longer
+picks: {L0: 2, L1: 8, L2: 8, L3: 8, L4: 8}     # Freeze 1 expansions

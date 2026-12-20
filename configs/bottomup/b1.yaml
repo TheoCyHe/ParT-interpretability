@@ -1,0 +1,43 @@
+# B1: residual-information audit (how much of ParT's decision the 18 observables explain),
+# discovery only. Task spec: docs/planning/guide-daniel.md section 2. Runner:
+# scripts/b1_residual_audit.py. Halves as in B2/B4 (src/jetsae/bottomup.py): half A (the
+# Freeze 3 check's 40,000 jets) fits every surrogate; every reported number is on half B.
+part_run: part_seed0
+codes_freeze: freeze-1a            # export the per-jet table (label, logit) comes from
+seeds: [0, 1, 2]                   # surrogate seeds; the parquet for B3 uses the first
+
+surrogate:                         # primary surrogate: gradient boosting (as in B2/B4)
+  kind: gbm
+  params: {}                       # jetsae.b1.make_model defaults: lr 0.05, 31 leaves, early stop
+
+capacity:                          # does a bigger or different model close the gap?
+  - {name: gbm_big, kind: gbm, params: {learning_rate: 0.02, max_leaf_nodes: 127,
+                                       min_samples_leaf: 10, max_iter: 5000, n_iter_no_change: 50}}
+  - {name: gbm_small, kind: gbm, params: {max_leaf_nodes: 7, max_iter: 500}}
+  - {name: mlp, kind: mlp, params: {}}
+  - {name: mlp_wide, kind: mlp, params: {hidden_layer_sizes: [512, 512, 512, 512]}}
+learning_curve: [0.125, 0.25, 0.5, 1.0]   # fractions of half A (per class) for the primary GBM
+
+ado:
+  n_pairs: 2000000                 # random (top, QCD) pairs from half B
+  pair_seed: 101
+bootstrap:
+  n: 200                           # resamples of half-B jets (headline metrics, seed 0)
+  seed: 202
+
+importance:
+  seeds: [0, 1, 2]                 # drop-one / drop-family / greedy, score surrogate
+  greedy_steps: 8                  # forward selection: add the observable that most raises ADO
+
+planing:                           # Chang, Cohen & Ostdiek: flatten one observable, retrain
+  observables: [mass, tau32, multiplicity, N3_b2, D2_b2]
+  n_bins: 50
+
+disagreement:
+  n_bins: 20                       # quantile bins for residual profiles
+  profile_vars: [part_logit, mass, multiplicity, tau32, N3_b2, D2_b2, lead_pt_frac, jet_pt]
+
+models:                            # step "models": fitted surrogates frozen for freeze-2b
+  dir: results/bottomup/B1         # gitignored; shared via the Drive with the scores file
+  seed: 0
+  mlp_variant: mlp                 # the 3x256 network from `capacity`

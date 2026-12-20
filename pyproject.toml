@@ -1,0 +1,69 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jetsae"
+version = "0.1.0"
+description = "Sparse autoencoders on a Particle Transformer jet tagger"
+# Python 3.13 everywhere, matching Colab's default runtime (docs/DECISIONS.md).
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "numpy>=1.26",
+    "pandas>=2.1",
+    "pyarrow>=14",
+    "awkward>=2.6",
+    "scipy>=1.11",
+    "scikit-learn>=1.4",
+    "numba>=0.59",
+    "matplotlib>=3.8",
+    "pyyaml>=6",
+    "tqdm>=4.66",
+]
+
+[project.optional-dependencies]
+# PyTorch: choose exactly one build. Same version everywhere, different wheels.
+#   laptop, CI:  uv sync --extra cpu
+#   Bouchet:     uv sync --extra cu130   (CUDA 13.0: Turing-Blackwell, incl. sm_89 and sm_120)
+#   Colab:       neither; keep Colab's preinstalled torch (see README)
+cpu = ["torch>=2.14,<2.15"]
+cu130 = ["torch>=2.14,<2.15; sys_platform == 'linux'"]   # resolved for Linux only
+# Jet clustering / N-subjettiness. Kept optional until the observables owner confirms
+# these install cleanly alongside the pinned numpy.
+physics = ["fastjet>=3.4", "energyflow>=1.3"]
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[tool.uv]
+environments = ["sys_platform == 'linux'", "sys_platform == 'win32'", "sys_platform == 'darwin'"]
+conflicts = [[{ extra = "cpu" }, { extra = "cu130" }]]
+
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cpu", extra = "cpu" },
+    { index = "pytorch-cu130", extra = "cu130", marker = "sys_platform == 'linux'" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

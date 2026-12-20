@@ -1,0 +1,93 @@
+# Freeze 3 (RQ3): does the tagger use what the atlas found? (docs/PREREG.md "Freeze 3";
+# DECISIONS.md Nov 30 item 6, Dec 1 "Freeze 3 controls"). Runner: scripts/rq3_freeze3.py;
+# decisions: scripts/rq3_freeze3_report.py. The frozen run is on causal_a after the tag
+# freeze-3; before it the same file runs on discovery as a check (--split discovery
+# --n-per-class 20000 = the RQ3 pilot's jets). Nothing here may change after the tag.
+part_run: part_seed0
+split: causal_a              # the frozen run; all jets (49,561 before undefined observables)
+label: Freeze 3
+seed: 0
+batch_size: 512
+inputs: configs/rq3/inputs.yaml          # discovery pattern statistics + fs4 groups (hash-checked)
+frozen_inputs:                            # discovery ridge directions + τ₃₂-residual betas
+  file: results/rq3/part_seed0/discovery/job35399738/freeze3_inputs_L4.npz
+  sha256: 5bd6075de813aaeb833dcfaee0be20a8b218830cb64bf52cf19ca4aa099fb0ce
+
+# Arms run in this order (scan first: the latents arm reuses its switch-offs)
+arms: [scan, directions, ridge, spans, latents, group]
+
+residuals:                   # probe targets for the manipulation checks (standardization frozen)
+  - {prop: tau32, given: [mass, multiplicity]}
+
+directions:                  # particle-level LEACE at L4 (pattern statistics from discovery)
+  n_controls: 1000           # random LEACE-shaped edits, each jet's change rescaled to the target's
+  n_control_checks: 5        # also run the manipulation checks on this many controls
+  arms:
+    # stats: top = top-jet statistics applied to every jet (label-free); per_class = each jet
+    # with its own class's statistics (uses the label at edit time)
+    - {id: P1, prop: tau32, stats: top}
+    - {id: P2, prop: tau32, given: [mass, multiplicity], stats: top}
+    - {id: P3, prop: mass, stats: per_class}
+    - {id: S-tau32-perclass, prop: tau32, stats: per_class}
+
+ridge:                       # declared expected null: remove the ridge probe's weight direction
+  n_controls: 1000           # random directions, each jet's change rescaled to the target's
+  pattern_contrast: true     # also remove the pattern direction the same way (reference)
+  targets:
+    - {id: N-ridge-tau32, prop: tau32, class: top}
+    - {id: N-ridge-mass, prop: mass, class: qcd}
+
+spans:                       # project out the fs4 span (around the pooled particle mean)
+  n_controls: 1000           # random SAE spans closest in share of spread, among ...
+  n_candidates: 20000        # ... this many random groups, each member drawn among the
+  k_nearest: 20              #     k latents nearest in firing rate (outcome class) to the
+                             #     corresponding fs4 member
+  arms:
+    - {id: P4, prop: tau32, class: top}
+    - {id: P5, prop: mass, class: qcd}
+
+latents:                     # secondary: switch off one latent at its site, SAE error kept
+  n_pool: 50                 # two-sided pool: 25 nearest above and 25 below in class firing rate
+  targets:
+    - {id: S-L3-60, site: L3, latent: 60, classes: [top], links: [[tau32, top]]}
+    - {id: S-L3-64, site: L3, latent: 64, classes: [top, qcd],
+       links: [[lead_pt_frac, top], [lead_pt_frac, qcd]]}
+    - {id: S-L4-565, site: L4, latent: 565, classes: [top], links: [[tau32, top]]}
+
+group:                       # secondary: switch off each member of the #565 group at L4
+  id: S-L4-565group
+  latents: [565, 206, 448, 285]
+  class: top
+  links: [[tau32, top]]
+  n_controls: 1000           # random groups; member i among the k nearest in top-jet firing rate
+  k_nearest: 20
+
+scan:                        # every alive latent switched off in turn (rank among all latents)
+  sites: [L3, L4]
+
+checks:                      # manipulation-check probes after each edit
+  props: [tau32, mass, N3_b2, multiplicity]
+  n_particles: 100000        # particle sample per class (half probe-train jets, half test jets)
+  mlp_hidden: 64
+  mlp_epochs: 40
+
+correlations:                # within-class Spearman correlations of the score tracked
+  - [tau32, top]
+  - [mass, qcd]
+  - [mass, top]
+  - [tau32, qcd]
+  - [lead_pt_frac, top]
+  - [lead_pt_frac, qcd]
+
+decision:                    # read by scripts/rq3_freeze3_report.py
+  alpha: 0.05                # Holm over the primary arms
+  primary:                   # arm -> outcome link (the statistic is the shrink |ρ_base| − |ρ|)
+    - {id: P1, link: [tau32, top], check: {property: tau32, class: top}}
+    - {id: P2, link: [tau32, top], check: {property: "tau32|mass,multiplicity", class: top}}
+    - {id: P3, link: [mass, qcd], check: {property: mass, class: qcd}}
+    - {id: P4, link: [tau32, top]}
+    - {id: P5, link: [mass, qcd]}
+  manipulation_check: {probe: linear_particle, max_r2: 0.02}
+  expected_null:             # declared: below the 95th percentile of its controls
+    - {id: N-ridge-tau32, link: [tau32, top], class: top}
+    - {id: N-ridge-mass, link: [mass, qcd], class: qcd}

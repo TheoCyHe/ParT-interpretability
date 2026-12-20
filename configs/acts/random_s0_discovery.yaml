@@ -1,0 +1,18 @@
+# Discovery activations of the random-weight ParT control (DECISIONS.md, Nov 26 "framing and
+# Freeze 2/3 direction", item C3): the same jets as the trained model's discovery cache, so
+# the random model's SAE can be put through the RQ1 summary. Label-free forward passes.
+# Output: $JETSAE_SCRATCH/acts/part_random_s0/<site>/discovery/ (layout in src/jetsae/acts.py).
+part_run: part_random_s0
+checkpoint: random           # configs/part/random_s0.yaml
+splits: [discovery]
+sites: [L0, L1, L2, L3, L4, Cls0, Cls1]   # Cls0 only supplies the jets table (label, logit)
+dtype: float16
+batch_size: 512
+max_particles: 128
+seed: 0
+
+verify:
+  n_sample: 512
+  rel_tol: 1.0e-3
+  self_test_split: sae_train
+  self_test_n_jets: 2000

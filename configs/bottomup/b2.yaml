@@ -1,0 +1,44 @@
+# B2: output-sensitive directions at L4 (active subspace), discovery only. Plan approved by Theo
+# Dec 2, 2026 (docs/DECISIONS.md, Dec 2 "B2 and B4"). Runner: scripts/b2_active_subspace.py;
+# tables: scripts/b2_report.py. Half A (selection) = the Freeze 3 check's 40,000 discovery jets;
+# half B (evaluation) = the other discovery jets (src/jetsae/bottomup.py).
+part_run: part_seed0
+random_part_run: part_random_s0      # random-weight ParT control (matrices, spectrum, alignment)
+random_part_which: random      # checkpoint runs/part/part_random_s0/random.pt (configs/part/random_s0.yaml)
+seed: 0
+batch_size: 512
+inputs: configs/rq3/inputs.yaml      # frozen discovery pattern statistics + fs4 groups (hashed)
+frozen_inputs:                       # discovery ridge directions + τ₃₂-residual statistics
+  file: results/rq3/part_seed0/discovery/job35399738/freeze3_inputs_L4.npz
+  sha256: 5bd6075de813aaeb833dcfaee0be20a8b218830cb64bf52cf19ca4aa099fb0ce
+random_fs4: results/atlas/part_seed0/discovery/structure_fs4_groups.csv   # rows part_random_s0
+
+props: [tau32, mass, N3_b2, multiplicity, lead_pt_frac]   # jets with any undefined are dropped
+
+matrices:
+  n_boot: 200                # Poisson bootstrap over half-A jets (random ParT: n_boot_random)
+  n_boot_random: 100
+  primary: {scale: natural, matrix: Cp}     # natural-scale, every particle equal weight, per class
+  k_rule: {frac: 0.9, cap: 8}               # fixed before looking: ≥ 90% of trace, at most 8
+  n_saved: 20                               # directions saved per variant
+
+erasure:                     # half B; every jet edited (label-free), Freeze 3 centering
+  n_controls: 1000           # random directions / subspaces, each jet's change size-matched
+  n_controls_perjet: 200     # secondary: per-jet-mean centering of the top-k span
+  n_controls_raw: 200        # secondary: top raw direction per class
+
+regression:
+  seed: 11                   # 50/50 split of half B by jet, within class
+  leftover_latents: true     # leftover vs every L4 SAE latent's jet-mean activation
+
+# Harness settings (jetsae.rq3_freeze3.Harness)
+checks:
+  props: [tau32, mass]
+  n_particles: 1000
+  mlp_hidden: 64
+  mlp_epochs: 40
+correlations:
+  - [tau32, top]
+  - [mass, qcd]
+  - [mass, top]
+  - [tau32, qcd]

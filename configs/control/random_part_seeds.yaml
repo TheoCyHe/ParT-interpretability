@@ -1,0 +1,16 @@
+# Random-weight ParT control for RQ1 (DECISIONS.md, Nov 26 "framing and Freeze 2/3
+# direction", item C3). Its seed-0 SAEs exist (Freeze 1a recipe, 90k steps; controls job
+# 34689064). Seeds 1 and 2 are trained here the same way (same data, hold-out and b_dec
+# init), so the single-latent rule can pick its "reliable" latents exactly as for the
+# trained model. Label-free.
+base: configs/sae/sweep_seed0.yaml    # split, hold-out, GM sample, training settings
+part_run: part_random_s0
+checkpoint: random
+picks:                                # [k, expansion], as Freeze 1a
+  L0: [8, 2]
+  L1: [8, 8]
+  L2: [8, 8]
+  L3: [8, 8]
+  L4: [8, 8]
+extra_seeds: [1, 2]
+n_steps: 90000

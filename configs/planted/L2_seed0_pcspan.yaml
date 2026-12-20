@@ -1,0 +1,40 @@
+# Harder planted-feature test at L2 (DECISIONS.md, Nov 27): the same F1-F3, but the directions
+# are random inside the span of the top 10 principal components of the L2 activations on
+# sae_train, plus F4 (a jet-level direction planted more often on heavier jets).
+# First test (Nov 26, "positive control reframed;
+# planted-feature test (Theo)"). Known directions are added on the fly to the real L2
+# activations (jetsae.planted_site); one SAE is trained on planted sae_train with the
+# Freeze 1a recipe and evaluated on planted discovery. Outputs: results/planted/<part_run>/<run>/.
+part_run: part_seed0
+site: L2
+seed: 0                        # SAE seed, hold-out draw and GM sample (Freeze 1a recipe)
+sae_base: configs/sae/sweep_seed0.yaml   # training settings, hold-out share, GM sample size
+k: 8
+expansion: 8                   # 1,024 latents
+n_steps: 90000                 # Freeze 1a length
+plant_seed: 20261127           # planted directions and which particles/jets carry them
+plant:
+  f1_frac: 0.02                # F1: u1 on 2% of particles
+  f2_frac: 0.05                # F2: u2 on every particle of 5% of jets
+  f3_frac: 0.05                # F3: c·u3 on 5% of particles
+  c_lo: 0.5                    # c ~ U(0.5, 2) × the magnitude
+  c_hi: 2.0
+  f4_frac: 0.05                # F4: u4 on every particle of 5% of jets, chosen by mass
+  f4_target_rho: 0.30          # rank correlation with mass (the maximum for 5% is 0.38)
+directions:
+  span_pcs: 10                 # random inside the top 10 principal components, perpendicular
+  pca_rows: 500000             # sae_train training particles used for the components
+# magnitude: median activation of the qualifying L2 latents where they fire (Freeze 1a
+# discovery codes) divided by the SAE's input scale; computed by the script and recorded
+analysis:
+  random_dict_seeds: [1, 2, 3]
+  pool_size: 50                # rate-matched random latents per latent (as rule D1)
+  d1_margin: 0.05
+  d2_margin: 0.05
+  cos_threshold: 0.9           # decoder cosine with the planted direction
+  nuisances: {mass: 5, multiplicity: 5, jet_pt: 3}   # F2 matched as in part A
+  min_cell: 50
+  tuning_bins: 10              # eta groups (F3: 0 = not planted, 1..10 = tenths of c)
+  probe_jets: 4000             # F3 small-group probe: jets (all their particles)
+  probe_draws: 3
+  k_max: 8

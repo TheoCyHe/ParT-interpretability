@@ -1,0 +1,12 @@
+# TopLandscape (top-tagging reference dataset) in the ParT repo's parquet format.
+# Source: https://github.com/jet-universe/particle_transformer (get_datasets.py).
+name: TopLandscape
+url: https://hqu.web.cern.ch/datasets/TopLandscape/TopLandscape.tar
+md5: 4fca2e47afbf321b0f201da6b804c404
+size_bytes: 2464307200
+# Paths below are relative to $JETSAE_DATA/raw (jetsae.paths.raw_root()).
+archive: TopLandscape.tar
+files:
+  train: TopLandscape/train_file.parquet
+  val: TopLandscape/val_file.parquet
+  test: TopLandscape/test_file.parquet

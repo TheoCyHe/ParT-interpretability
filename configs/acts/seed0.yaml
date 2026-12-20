@@ -1,0 +1,16 @@
+# Activation cache for the primary model (docs/DECISIONS.md: seed 0, best-val checkpoint).
+# Output: $JETSAE_SCRATCH/acts/<part_run>/<site>/<split>/ (layout in src/jetsae/acts.py).
+part_run: part_seed0
+checkpoint: best             # best.pt; sha256 checked against configs/part/checkpoints.sha256
+splits: [sae_train, discovery, validation, causal]   # loaded with the duplicate exclusions
+sites: [L0, L1, L2, L3, L4, Cls0, Cls1]
+dtype: float16               # reason in src/jetsae/acts.py and docs/DECISIONS.md
+batch_size: 512
+max_particles: 128
+seed: 0                      # verification sampling only; the forward pass is deterministic
+
+verify:
+  n_sample: 512              # jets per site/split recomputed with fresh forward passes
+  rel_tol: 1.0e-3            # max relative L2 error per token (fp16 ~3e-4, bf16 ~2e-3)
+  self_test_split: discovery
+  self_test_n_jets: 2000     # mini cache built from real data, then broken five ways

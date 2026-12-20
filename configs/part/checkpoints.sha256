@@ -1,0 +1,16 @@
+# SHA-256 of the ParT checkpoints, relative to $JETSAE_DATA/runs/part/ (computed on Bouchet
+# Nov 24, 2026; the laptop copies under data/runs/part/ match). Check with:
+#   cd "$JETSAE_DATA/runs/part" && grep -v '^#' <repo>/configs/part/checkpoints.sha256 | sha256sum -c
+# Primary analysis model: part_seed0/best.pt (docs/DECISIONS.md).
+e74e28880c21faa980bd041eba2bed57c3b02a47ee635382e51a4b6311cc9278  part_seed0/best.pt
+d7c762daf24b957420d05757e7a9ccedeaf12b622c2fe98a50c5380e1ea843aa  part_seed0/last.pt
+c3ed8357abc446b9af347a3db8ccc3104026d6af6c49cc5e919815b137a1ab7f  part_seed1/best.pt
+72538bdb5df10d72f30b47b352d2c8880f70db7952c6472b013153193d687c1a  part_seed1/last.pt
+47eef203c8c167d21f0c9af0e8254a1beaa6b0984e2f44897a853944a08c0941  part_seed2/best.pt
+b0810cb2e70e26919bf4ba10e362af21b859091a2eeb981ec2d0b21f63b0f0af  part_seed2/last.pt
+551048d1e3b8b1012cb6757f860e0404c30ba65b4c0a52584ee970a318f979b4  part_seed3/best.pt
+0ba8ef6484d0b8f36c77937171d1e11d2170060b3ceb1d804e673da6c5c5cef2  part_seed3/last.pt
+466a0821674145c846a6cc946fa3a8733bc3ee6b4689140f91b078c62b35ba61  part_seed4/best.pt
+8c38964b1fa14172fd6e846d549e6ddab0506be905114e0f280ea1fb9973056d  part_seed4/last.pt
+# Random-weight control (configs/part/random_s0.yaml; job 34670076, never trained):
+0ec109f653af233332c01dc22cf1f2a4c2b212a1acb5e8abb95c29740b07acdc  part_random_s0/random.pt

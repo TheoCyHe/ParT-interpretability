@@ -1,0 +1,42 @@
+# Freeze 2c, C1 claims (docs/PREREG.md, "Freeze 2c: bottom-up claims (C1, B3-SAE, C3, B3)").
+# Frozen at the freeze-2c tag. Chosen by Josh on Dec 6, 2026 from C1.md section 6: C1-1, C1-2,
+# C1-3, C1-4, C1-6 and C1-7 (C1-7 first dropped, then put back by Josh the same evening); C1-5
+# dropped. Claims, thresholds and settings unchanged since Dec 6.
+# Named by the Freeze 2c claim file configs/validation/freeze2c.yaml and run once on validation
+# after the tag as part `c1` of scripts/freeze2c_claims.py (sbatch scripts/slurm/freeze2c.sh
+# validation), which calls scripts/c1_claims.py's decide and decide_partial with this file.
+# The same file run on discovery checks the runner (expect_* = discovery values; they decide
+# nothing on validation). Each claim is decided by its "holds" column in claims.csv.
+#
+# Settings (pools, summaries, bins, token subsets, seed) come from c1_config, unchanged from the
+# discovery run. Pools: the 50 SAE latents of the same site nearest in firing rate over all
+# particles (log scale), rates measured on the split being tested; the claim's targets are never
+# in a pool. Family: one family, each claim with its own threshold, each must pass alone; no
+# multiplicity correction (as Freeze 2's Family 2).
+c1_config: configs/bottomup/c1.yaml
+claims:
+  # rank-0 share = share of the latent's total activation over the class's jets that sits on the
+  # leading particle (jetsae.c1; metrics.csv column rank0_share)
+  - {id: C1-1, site: L3, latent: 64, metric: rank0_share, classes: [top],
+     test: above_pool_max, expect_top: 0.3964}
+  # particle-level Spearman ρ of the latent's activation (0 where off) with the particle's own
+  # p_T share, on the fixed token subset (20,000 jets per class, seed 0); sign must be positive
+  - {id: C1-2, site: L3, latent: 64, metric: tok_rho_ptfrac, classes: [top, qcd],
+     test: above_pool_q95_plus, margin: 0.05, sign: 1, expect_top: 0.2291, expect_qcd: 0.6136}
+  # whole-jet readout (best |ρ| of mean, ptw) minus on/off readout (best |ρ| of count,
+  # frac_on) for lead_pt_frac, QCD jets
+  - {id: C1-3, site: L3, latent: 64, metric: r_graded_minus_r_onoff, classes: [qcd],
+     test: at_least, threshold: 0.3, expect_qcd: 0.4766}
+  # share of the latent's activation on particles of p_T rank >= 21 (bins rank_21 + rank_41)
+  - {id: C1-4, site: L1, latent: 645, metric: rank21plus_share, classes: [top, qcd],
+     test: at_least, threshold: 0.9, expect_top: 0.9998, expect_qcd: 0.9992}
+  # #982 and #377 come from B4; B4's last control passed (p 0.007 against rotated edits), so
+  # C1-6 and C1-7 are no longer provisional (weekend check-in, Dec 6).
+  - {id: C1-6, site: L4, latent: 982, metric: rank0_share, classes: [top, qcd],
+     test: below, threshold: 0.01, expect_top: 0.0, expect_qcd: 0.0}
+  # QCD jets: each latent's per-jet summary (fixed to its discovery best: #377 mean, #982
+  # frac_on) keeps its rank correlation with mass after removing multiplicity (partial rank
+  # correlation, jetsae.c1.partial_spearman_cols): partial <= -0.6, for each latent
+  - {id: C1-7, site: L4, latents: [377, 982], summaries: [mean, frac_on],
+     observable: mass, control: multiplicity, classes: [qcd], test: partial, at_most: -0.6,
+     expect_377_qcd: -0.7516, expect_982_qcd: -0.8252}

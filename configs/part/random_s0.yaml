@@ -1,0 +1,44 @@
+# Random-weight ParT control: the seed-0 architecture, never trained (SAE control, PLAN.md).
+# Weights from torch.manual_seed(random.init_seed); BatchNorm running statistics filled by
+# forward passes over part_train jets (no gradients, no labels). Model values as seed0.yaml.
+run_name: part_random_s0
+seed: 0
+
+data:
+  max_particles: 128
+  train_split: part_train
+  val_split: part_val
+  test_split: part_test
+
+model:
+  input_dim: 7            # log pT, log E, log pT/pT_jet, log E/E_jet, ΔR, Δη, Δφ (top_kin.yaml order)
+  pair_input_dim: 4       # ln kT, ln z, ln Δ, ln m² (weaver order)
+  embed_dims: [128, 512, 128]   # assumed (ParT default)
+  pair_embed_dims: [64, 64, 64] # final layer maps to num_heads
+  num_heads: 4
+  num_layers: 4
+  num_cls_layers: 2
+  ffn_ratio: 4
+  dropout: 0.1            # assumed (ParT default for particle blocks; 0 in class blocks)
+  num_classes: 2
+
+train:
+  epochs: 30
+  batch_size: 256
+  optimizer: adamw
+  lr: 1.0e-3
+  betas: [0.95, 0.999]
+  eps: 1.0e-5
+  weight_decay: 0.0
+  schedule: flat_then_linear   # linear decay 1e-3 -> 1e-5 over the final 30% of steps
+  final_lr: 1.0e-5
+  decay_fraction: 0.3
+  amp: true
+  grad_clip: 1.0
+  select_by: val_auc
+
+random:
+  init_seed: 0
+  bn_split: part_train       # jets used only to fill BatchNorm running statistics
+  bn_jets: 20000
+  bn_batch: 512

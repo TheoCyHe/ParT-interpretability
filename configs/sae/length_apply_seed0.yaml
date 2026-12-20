@@ -1,0 +1,10 @@
+# Freeze 1 amendment: train the remaining sites at the chosen length (90k steps; length rule
+# in configs/sae/length_seed0.yaml, decision in results/sae/part_seed0/length/job34680639/
+# decision_amended.json). L1 and L3 use their 90k snapshots from the length study.
+base: configs/sae/sweep_seed0.yaml
+sites: [L0, L2, L4]
+seeds: [0, 1, 2]
+picks: {L0: 2, L1: 8, L2: 8, L3: 8, L4: 8}
+n_steps: 90000
+snapshots: [15000, 90000]     # 15k: snapshot-equivalence check against the sweep SAEs
+rule: {fvu_within: 0.02, count_within: 0.10, max_d_ce: 0.001, max_d_auc: 0.001}

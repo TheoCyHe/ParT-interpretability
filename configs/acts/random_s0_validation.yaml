@@ -1,0 +1,18 @@
+# Validation activations of the random-weight ParT control, for Freeze 2's F2-7 and its secondary
+# replications (docs/PREREG.md, "Freeze 2"). Same recipe as configs/acts/random_s0_discovery.yaml;
+# only the split differs. Label-free forward passes, made after the freeze-2 tag.
+# Output: $JETSAE_SCRATCH/acts/part_random_s0/<site>/validation/ (layout in src/jetsae/acts.py).
+part_run: part_random_s0
+checkpoint: random           # configs/part/random_s0.yaml
+splits: [validation]
+sites: [L0, L1, L2, L3, L4, Cls0, Cls1]   # Cls0 only supplies the jets table (label, logit)
+dtype: float16
+batch_size: 512
+max_particles: 128
+seed: 0
+
+verify:
+  n_sample: 512
+  rel_tol: 1.0e-3
+  self_test_split: sae_train
+  self_test_n_jets: 2000

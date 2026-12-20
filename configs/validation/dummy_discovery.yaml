@@ -1,0 +1,50 @@
+# Dummy claim list for testing the validation runner on `discovery` (DECISIONS.md, Nov 27,
+# item 3). NOT the Freeze 2 claim list. With pool_size 50 and percentile 95 the single-latent
+# claims use rule D1's own settings, so the runner must reproduce the discovery numbers
+# (expect_* fields, from results/atlas/part_seed0/discovery/candidates.csv, the site runs'
+# A_d1.csv and B_verdict.csv, and cls/D_logit.csv). Group claims use fresh random splits, so
+# they match only up to split-to-split noise.
+part_run: part_seed0
+atlas_config: configs/atlas/full_L2.yaml       # jet settings (summaries, nuisances, cells, probe)
+random_dict_seeds: [1, 2, 3]
+drop_jets_undefined_in: [mass, multiplicity, lead_pt_frac, C1_b1, C2_b1, D2_b1, C1_b2, C2_b2, D2_b2, C3_b1, C3_b2, N3_b1, N3_b2, tau1, tau2, tau3, tau21, tau32]
+seed: 0
+claims:
+  # single latents: the clearest discovery candidates, two borderline ones, one non-candidate
+  - {id: L3_60_tau32, kind: single_latent, site: L3, latent: 60, observable: tau32, score: rho,
+     classes: [top], summary: max, sign: -1, pool_size: 50, percentile: 95, margin: 0.05,
+     expect_top_score: 0.3407, expect_top_bar: 0.2648}
+  - {id: L4_565_tau32, kind: single_latent, site: L4, latent: 565, observable: tau32, score: rho,
+     classes: [top], summary: ptw, sign: -1, pool_size: 50, percentile: 95, margin: 0.05,
+     expect_top_score: 0.4099, expect_top_bar: 0.3537}
+  - {id: L3_64_leadpt, kind: single_latent, site: L3, latent: 64, observable: lead_pt_frac,
+     score: rho, classes: [top, qcd], summary: ptw, sign: 1, pool_size: 50, percentile: 95,
+     margin: 0.05, expect_top_score: 0.4391, expect_top_bar: 0.3870,
+     expect_qcd_score: 0.5582, expect_qcd_bar: 0.4007}
+  - {id: L2_205_tau32, kind: single_latent, site: L2, latent: 205, observable: tau32, score: rho,
+     classes: [top], summary: ptw, sign: -1, pool_size: 50, percentile: 95, margin: 0.05,
+     expect_top_score: 0.2142, expect_top_bar: 0.2030}
+  - {id: L2_366_mass_eta, kind: single_latent, site: L2, latent: 366, observable: mass,
+     score: eta, classes: [top, qcd], summary_top: max, summary_qcd: mean, pool_size: 50,
+     percentile: 95, margin: 0.05, expect_top_score: 0.6151, expect_top_bar: 0.5996,
+     expect_qcd_score: 0.7621, expect_qcd_bar: 0.7598}
+  - {id: L2_801_mass_noncandidate, kind: single_latent, site: L2, latent: 801, observable: mass,
+     score: rho, classes: [top, qcd], summary: ptw, sign: 1, pool_size: 50, percentile: 95,
+     margin: 0.05, expect_top_score: 0.09665, expect_top_bar: 0.59129,
+     expect_qcd_score: 0.27111, expect_qcd_bar: 0.74953}
+  # the same candidate with the validation settings (200-latent pool)
+  - {id: L3_60_tau32_pool200, kind: single_latent, site: L3, latent: 60, observable: tau32,
+     score: rho, classes: [top], summary: max, sign: -1, pool_size: 200, percentile: 95,
+     margin: 0.05}
+  # groups (part B)
+  - {id: L1_leadpt_qcd_group, kind: group, site: L1, observable: lead_pt_frac, population: qcd,
+     k_max: 4, margin: 0.05, expect_margin: 0.1781}
+  - {id: L2_mult_top_group, kind: group, site: L2, observable: multiplicity, population: top,
+     k_max: 4, margin: 0.05, expect_margin: 0.0516}
+  # descriptive (class token: the logit as the coordinate along the curve)
+  - {id: logit_mass_qcd, kind: descriptive, statistic: logit_rho, observable: mass,
+     population: qcd, expect: {op: ">=", value: 0.5}, expect_value: 0.9388,
+     jets_defined_for: [logit, mass, multiplicity, lead_pt_frac, tau32, tau21, D2_b1, C2_b1, N3_b1, C3_b1]}
+  - {id: logit_tau32_top, kind: descriptive, statistic: logit_rho, observable: tau32,
+     population: top, expect: {op: "<=", value: -0.5}, expect_value: -0.7095,
+     jets_defined_for: [logit, mass, multiplicity, lead_pt_frac, tau32, tau21, D2_b1, C2_b1, N3_b1, C3_b1]}

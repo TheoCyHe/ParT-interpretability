@@ -1,0 +1,16 @@
+# Jet-mass ridge probe: replication of Rai & Ganguly (arXiv 2605.09881, Sec. 7.1, Table 9).
+# Runs entirely inside sae_train (its own random train/test draws), so the analysis splits
+# stay untouched. Target stated in advance: R² ≈ 0.97 at L1; stop and report if L1 < 0.90.
+part_run: part_seed0
+split: sae_train
+sites: [L0, L1, L2, L3, L4, Cls0, Cls1]
+target: mass                 # GeV, from $JETSAE_DATA/observables/sae_train.parquet
+alpha: 1.0                   # R&G
+seed: 0
+protocols:
+  - {name: rg_7k_3k, n_train: 7000, n_test: 3000, n_repeats: 20}     # R&G's sizes
+  - {name: large_70k_30k, n_train: 70000, n_test: 30000, n_repeats: 5}
+stop_below_at_L1: 0.90
+# Rai & Ganguly's values, for the comparison table (Table 9; the text quotes 0.881 at L0
+# and 0.974 at L1 for the Fig. C curve).
+reference_r2: {L0: 0.862, L1: 0.969, L2: 0.972, L3: 0.971, L4: 0.971, Cls0: 0.971, Cls1: 0.969}

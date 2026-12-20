@@ -1,0 +1,206 @@
+# Freeze 2b: bottom-up claims B1, B2, B4 (docs/PREREG.md, "Freeze 2b"; docs/DECISIONS.md,
+# "Dec 6, 2026 — Weekend check-in decisions" and "Dec 7, 2026 — Freeze 2b"). DRAFT until the
+# freeze-2b tag; after the tag nothing in this file changes.
+#
+# Runner: scripts/freeze2b_claims.py, one process per part (each declares its own analysis):
+#   inputs  (discovery only, run once before the tag) the new frozen edit statistics and the
+#           decoder-family member lists, from discovery half A
+#   b1      B1 (CPU): the saved surrogates applied without refitting
+#   b2      B2 (GPU): direction removals against size-matched random directions; B2-4, B2-5
+#   b4      B4 (GPU), all jets: B4-2, B4-3, B4-5, B4-6 and the all-jet secondary rows
+#   b4sub   B4 (GPU), the 20,000-jet subsample: B4-8, B4-9, B4-1 at L3
+#   combine reads the parts' values and writes claims.csv (column `holds` decides each primary
+#           claim) and run_info.json
+# Usage: sbatch scripts/slurm/freeze2b.sh <split> [parts...]   (default: b1 b2 b4 b4sub)
+# On discovery the same file checks the runner: the tested jets are half B (where the discovery
+# values were measured) and the subsample is the B4 decoder sweep's 20,000 half-B jets.
+part_run: part_seed0
+random_part_run: part_random_s0   # B2-4 only: the random-weight ParT (runs/part/part_random_s0)
+random_part_which: random
+seed: 0                     # every random draw: np.random.default_rng([seed, stream key])
+batch_size: 512
+grad_batch_size: 256         # attribution (full forward + backward)
+inputs: configs/rq3/inputs.yaml   # pattern statistics (pooled means) and fs4 groups per site
+# jets with any undefined observable are dropped (the 18 observables; 1 discovery jet)
+props: [mass, multiplicity, lead_pt_frac, C1_b1, C2_b1, D2_b1, C1_b2, C2_b2, D2_b2, C3_b1,
+        C3_b2, N3_b1, N3_b2, tau1, tau2, tau3, tau21, tau32]
+
+subsample:                   # B4-8, B4-9, B4-1 at L3 (jetsae.bottomup.subsample_per_class)
+  n_per_class: 10000
+  seed: 0
+  discovery_jet_ids_sha256: 454dde2f9a6460f5206be4eba256dfe5ff8614f9b3cef516ab76cec0a96b4dce
+spectrum_subsample:          # B2-4, B2-5 (sensitivity matrices recomputed)
+  n_per_class: 20000
+  seed: 0
+discovery_half_b_jet_ids_sha256: d38d017fbb4231b9375e97a7ccfe7bf7df55471a249feeb4823844301f395725
+
+draws:
+  b1_pairs: 2000000          # random top–QCD pairs for ADO
+  b2_controls: 1000          # size-matched random directions per B2 claim
+  b4_2_sets: 10000           # frequency-matched random sets of 10 L4 latents
+  b4_2_k_nearest: 20         # each member drawn among the 20 latents nearest in firing rate
+  b4_2_n_pool: 50            # firing-rate pool (the "relative to its pool" ranking)
+  b4_3_rotations: 5000       # covariance-shaped rotations, B4-3 (#377 + #982)
+  b4_3_secondary_rotations: 1000   # top 5 and top 20 (secondary rows)
+  b4_8_rotations: 1000       # per L3 family
+  b4_9_rotations: 1000       # L4 #982 family (secondary)
+
+streams:                     # key of each draw's random stream (seed 0 for all)
+  harness: 0                 # jetsae.rq3_freeze3.Harness (probe split; unused by any claim)
+  b1_pairs: 1
+  b2_1: 21
+  b2_2: 22
+  b2_3: 23
+  b4_2: 42
+  b4_3: 43
+  b4_3_top5: 431
+  b4_3_top20: 432
+  b4_8: 48                   # one stream per family: [seed, 48, seed latent]
+  b4_9: 49
+
+frozen:                      # every input that defines an edit or a model; sha256 checked
+  b1_models:                 # $JETSAE_DATA/<dir> (Bouchet); --b1-dir on a laptop
+    dir: bottomup/B1
+    gbm: {file: b1_score_gbm_seed0.joblib, sha256: fcb461b22a4252b63996f420f021e360f2753574b20b987dc3cd8699b61c2686}
+    mlp: {file: b1_score_mlp3x256_seed0.joblib, sha256: d76aaf25f87310d8ea49d5618526db53878e78473d43564215f9b155af0dfd59}
+    manifest: {file: b1_models.json, sha256: f920a557f312d266dcfd041c8bfbff6207c4c8cecfc6203eaeca1b6aefeeb020}
+  b2_directions:             # natural__Cp__top col 1 and 2, natural__Cp__qcd col 2 (from 1)
+    file: results/bottomup/part_seed0/discovery/b2/job35474370/directions.npz
+    sha256: a22e080579c31f35fabb1a36a4ee577dcc9223edc305d483d940cd030ce4c12b
+  b4_top_latents:            # half-A attribution ranking (model part_seed0, mean_abs_attr)
+    file: results/bottomup/part_seed0/discovery/b4_attr/job35474359/top_latents.csv
+    sha256: 198ca73ceba65e97c691e6971f55ba5a78a3eb8d7cb9fa776666c7596a2b57a8
+  patterns_L4:               # pooled discovery mean (every removal's average), L4 edit sizes
+    file: results/atlas/part_seed0/job34916141/coverage/patterns/patterns_L4.npz
+    sha256: 93191bd535e7d387f23d3526c1ce4d5d39f1ecd9ec0afdad73bc97a4d57802ee
+  patterns_L3:               # L3 edit sizes
+    file: results/atlas/part_seed0/job34916140/coverage/patterns/patterns_L3.npz
+    sha256: 153c2ebd33a78268c3f835e50a844d5675c8b0697199715ce53316bcc6f12fdc
+  fs4_L4:                    # the 28 L4 fs4 members; the #565 group
+    file: results/atlas/part_seed0/job34916141/structure/fs4_groups.csv
+    sha256: 069a2a8846f9d4bf180c868eda7ea233550631244e60ec00ca02dbc485b193e7
+  edit_stats:                # part `inputs`: cov_L4_qcd, cov_L3_top (half-A particle
+                             # covariances), mean_z_L4 (half-A mean latent activations);
+                             # job 36056416; not committed (.npz), on Bouchet and Theo's laptop
+    file: results/validation/part_seed0/discovery/job36056416/freeze2b_inputs/edit_stats.npz
+    sha256: 8981243cec8903950c4a170166a5810af07ec7a76cd04d9e1e94ebdff8c5ab2c
+  families:                  # part `inputs`: decoder-family member lists (signed cos >= 0.3)
+    file: results/validation/part_seed0/discovery/job36056416/freeze2b_inputs/families.csv
+    sha256: 384055d4e0f0677ad099c20a2058363cca35c88a28cb698f4bd25c38c7e62ddd
+  half_a_sha256: 4d06ebac5c8bebb8eec7ba1f4e59b85a7192d19774e1269b653dd23f35ff554c
+  # source of mean_z_L4 (copied bit for bit by part `inputs`; B4's discovery faithfulness run)
+  b4_mean_z_source:
+    file: results/bottomup/part_seed0/discovery/b4_attr/job35474359/mean_z_halfA.npz
+    key: part_seed0__L4
+    sha256: 37de12dcc210176fc566a6504859bd97e6731125d30e461342ba8cea0600543c
+  b4_sweep_runs:             # discovery sweep (family member lists checked against it)
+    file: results/bottomup/part_seed0/discovery/b4_effects/job35474448/runs.csv.gz
+
+latents:                     # fixed from discovery half A (checked against b4_top_latents)
+  b4_3_pair: [377, 982]      # top 2 L4, QCD-jet ranking
+  group: [565, 206, 448, 285]
+  families:                  # (site, seed latent, class of its rotations' covariance)
+    - {site: L3, seed: 159, cls: top, expect_n: 110}
+    - {site: L3, seed: 136, cls: top, expect_n: 162}
+    - {site: L3, seed: 285, cls: top, expect_n: 161}
+    - {site: L4, seed: 982, cls: qcd, expect_n: 257}
+  family_threshold: 0.3
+
+# Settings of jetsae.rq3_freeze3.Harness (links tracked; the probe settings are unused here)
+harness:
+  checks: {props: [tau32, mass], n_particles: 1000, mlp_hidden: 64, mlp_epochs: 40}
+  correlations: [[tau32, top], [mass, qcd]]
+
+claims:                      # primary: each passes or fails alone; no correction across claims
+  - id: B1-1
+    part: b1
+    text: "The 18 observables put top-QCD pairs in nearly the same order as ParT (ADO of the saved gradient-boosting surrogate with ParT's score, 2 million pairs)"
+    checks:
+      - {stat: b1_ado_gbm, op: ">=", bar: 0.985, discovery: "0.98774"}
+  - id: B1-2
+    part: b1
+    text: "A real gap inside top jets: within-top R2 of each saved surrogate for ParT's score stays at or below 0.87"
+    checks:
+      - {stat: b1_r2_top_gbm, op: "<=", bar: 0.87, discovery: "0.8295"}
+      - {stat: b1_r2_top_mlp, op: "<=", bar: 0.87, discovery: "0.8463"}
+  - id: B1-3
+    part: b1
+    text: "Inside QCD jets the observables explain nearly all of the score (within-QCD R2, gradient boosting)"
+    checks:
+      - {stat: b1_r2_qcd_gbm, op: ">=", bar: 0.93, discovery: "0.9497"}
+  - id: B1-4
+    part: b1
+    text: "Inside QCD jets, ParT and the surrogate disagree most in heavy jets (Spearman of |disagreement| with mass)"
+    checks:
+      - {stat: b1_rho_absdis_mass_qcd, op: ">=", bar: 0.40, discovery: "0.522"}
+  - id: B2-1
+    part: b2
+    text: "Removing top-jet direction 1 weakens the top-jet tau32 link far beyond 1,000 size-matched random directions"
+    checks:
+      - {stat: b2_1_shrink, op: ">=", bar: 0.25, discovery: "0.418"}
+      - {stat: b2_1_p, op: "<=", bar: 0.01, discovery: "0.001"}
+  - id: B2-2
+    part: b2
+    text: "Removing QCD-jet direction 2 weakens the QCD-jet mass link beyond 1,000 size-matched random directions"
+    checks:
+      - {stat: b2_2_shrink, op: ">=", bar: 0.05, discovery: "0.106"}
+      - {stat: b2_2_p, op: "<=", bar: 0.01, discovery: "0.002"}
+  - id: B2-3
+    part: b2
+    text: "Declared null: removing top-jet direction 2 (the most spread) moves top-jet scores no more than random directions (mean |dscore| below the controls' 95th percentile)"
+    checks:
+      - {stat: b2_3_dabs_top, op: "<", bar_stat: b2_3_ctrl_q95, discovery: "0.399 (q95 0.746)"}
+  - id: B4-2
+    part: b4
+    text: "The 10 L4 latents that move the score most contain at least 5 fs4 members, beyond 10,000 frequency-matched random sets"
+    checks:
+      - {stat: b4_2_n_fs4, op: ">=", bar: 5, discovery: "7"}
+      - {stat: b4_2_p, op: "<=", bar: 0.01, discovery: "0.0001"}
+  - id: B4-3
+    part: b4
+    text: "In QCD jets, switching off L4 #377 + #982 weakens the mass link more than 5,000 covariance-shaped rotations of the same edit"
+    checks:
+      - {stat: b4_3_p, op: "<=", bar: 0.01, discovery: "0.007 (1,000 rotations)"}
+  - id: B4-5
+    part: b4
+    text: "Switching off the #565 group lowers each top jet's score in line with that score (Spearman of dscore with the score, top jets)"
+    checks:
+      - {stat: b4_5_rho, op: "<=", bar: -0.6, discovery: "-0.84"}
+  - id: B4-6
+    part: b4
+    text: "The tau32 information along the #565 group's four decoder directions is stored twice (tau32-link shrinks of the three span edits)"
+    checks:
+      - {name: "(i) group part, centered", stat: b4_6_group_centered, op: "<", bar: 0.2, discovery: "0.011"}
+      - {name: "(ii) everything else in S, centered", stat: b4_6_nongroup_centered, op: "<", bar: 0.2, discovery: "0.122"}
+      - {name: "(iii) full span removal", stat: b4_6_full_span, op: ">", bar: 0.4, discovery: "0.576"}
+  - id: B4-8
+    part: b4sub
+    text: "At L3, switching off the decoder family around a tau32 latent weakens the top-jet tau32 link more than 1,000 covariance-shaped rotations, in at least 2 of 3 families"
+    min_pass: 2
+    checks:
+      - {name: "family #159 (110 latents)", stat: b4_8_159_p, op: "<=", bar: 0.01, discovery: "0.015 (200 rotations)"}
+      - {name: "family #136 (162 latents)", stat: b4_8_136_p, op: "<=", bar: 0.01, discovery: "0.010 (200)"}
+      - {name: "family #285 (161 latents)", stat: b4_8_285_p, op: "<=", bar: 0.01, discovery: "0.005 (200)"}
+
+secondary:                   # reported next to their discovery values; no pass or fail
+  - {id: B2-4, part: b2, text: "Sensitivity spectrum, trained vs random-weight ParT: first direction's share of the trace (natural scale, per particle), 40,000 jets",
+     stats: [b2_4_share_top_trained, b2_4_share_qcd_trained, b2_4_share_top_random, b2_4_share_qcd_random],
+     discovery: "trained 0.43 (top) / 0.51 (QCD); random-weight 0.97 / 0.97"}
+  - {id: B2-5, part: b2, text: "The 3-direction spans recomputed (as B2-4) against the frozen ones: smallest principal cosine",
+     stats: [b2_5_mincos_top, b2_5_mincos_qcd], discovery: "bootstrap median 0.996 (top) / 0.998 (QCD)"}
+  - {id: B4-1, part: b4, text: "Attribution ranks the important latents: Spearman of predicted vs real mean dscore over the 100 latents with the largest real |mean dscore|; L4 on all jets (reference 0.90)",
+     stats: [b4_1_L4_top, b4_1_L4_qcd], discovery: "half B 0.973 (top) / 0.989 (QCD)"}
+  - {id: B4-1 (L3), part: b4sub, text: "As B4-1, L3 on the 20,000-jet subsample (reference 0.90)",
+     stats: [b4_1_L3_top, b4_1_L3_qcd], discovery: "half B (all jets) 0.976 (top) / 0.947 (QCD)"}
+  - {id: B4-2 (other rankings), part: b4, text: "fs4 members in the top 10 ranked per unit of edit size, and relative to each latent's firing-rate pool (10,000 matched sets each)",
+     stats: [b4_2_persize_n_fs4, b4_2_persize_p, b4_2_pool_n_fs4, b4_2_pool_p], discovery: "7 and 6"}
+  - {id: B4-3 (larger sets), part: b4, text: "QCD-jet top 5 and top 20 (half-A attribution) switched off together: mass-link shrink against 1,000 covariance-shaped rotations each",
+     stats: [b4_3_top5_shrink, b4_3_top5_p, b4_3_top20_shrink, b4_3_top20_p], discovery: "0.166, p 0.005; 0.201, p 0.008"}
+  - {id: B4-4, part: b4, text: "The top 20 L4 latents (top-jet ranking) switched off together: top-jet tau32 shrink (reference <= 0.10, against 0.42 for erasing tau32)",
+     stats: [b4_4_shrink], discovery: "0.027"}
+  - {id: B4-7, part: b4, text: "AUC redundancy of the top 20 L4 latents (top-jet ranking), mean-ablation with half-A means: completeness (reference < 0.05) and faithfulness (reference > 0.8)",
+     stats: [b4_7_completeness_auc, b4_7_faithfulness_auc], discovery: "0.007 and 0.97"}
+  - {id: B4-9, part: b4sub, text: "The L4 #982 family (257 latents): QCD-jet mass shrink against 1,000 covariance-shaped rotations, 20,000 jets",
+     stats: [b4_9_shrink, b4_9_p], discovery: "0.493; p 0.006"}
+  - {id: Links, part: b2, text: "Top-jet tau32 link and QCD-jet mass link before any edit, on the jets used",
+     stats: [rho_tau32_top_base, rho_mass_qcd_base], discovery: "-0.709 and 0.939"}

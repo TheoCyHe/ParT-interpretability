@@ -1,0 +1,44 @@
+# Sparse-code export of the Freeze 1a SAE picks (docs/DECISIONS.md "Freeze 1 amendment";
+# layout in docs/PIPELINE.md). Encoded once on Bouchet; teammates never re-encode.
+part_run: part_seed0
+freeze: freeze-1a                          # recorded in every manifest
+out_subdir: codes/freeze-1a/part_seed0     # versioned: the Freeze 1 export stays as it was
+splits: [discovery, validation, causal]    # only discovery is staged for sharing now
+picks:                                     # sae_run and SHA-256 exactly as frozen
+  L0:
+    run: topk_k8_x2_s0_step90000
+    sha256: 2135a2ed63b757c4686cb226c453e816c5469987e698288ae3497eaf3f9a4149
+    check_seeds:                           # for the single-latent rule
+      1: {run: topk_k8_x2_s1_step90000, sha256: 889d029013690975c7bfbf131e6ef7879350b3b93a27b6b3bc14ad267b4b4ce4}
+      2: {run: topk_k8_x2_s2_step90000, sha256: 1fc408ac5d0515ea29cd045e217a7f820e8c49d0c7e10ba700c5d8621b340bc4}
+  L1:
+    run: topk_k8_x8_s0_step90000
+    sha256: 18d28501b5cd7b5a44f241f4ef02c0fd3d007abd97ee4ec65d7d9649a3a71d0b
+    check_seeds:                           # for the single-latent rule
+      1: {run: topk_k8_x8_s1_step90000, sha256: de98cf89e65d4030cb5ee886e1a6443f199afd708dfc86223d48452ef54805fb}
+      2: {run: topk_k8_x8_s2_step90000, sha256: 4d3357015abbc77cb2a4c91654379e82b77fd94c11d7c37db72affd07df203c2}
+  L2:
+    run: topk_k8_x8_s0_step90000
+    sha256: e49f574455aab57245194c119e6174ef406299f2ed7b422097a61411b51fea79
+    check_seeds:                           # for the single-latent rule
+      1: {run: topk_k8_x8_s1_step90000, sha256: 37eba95f97aa6081554c4154d751bd0190693e221e3222ac07dca6e8fc92955a}
+      2: {run: topk_k8_x8_s2_step90000, sha256: b28f329eaad7f90baa171fa716557402c9c6a664d38827f8f4211818749b3088}
+  L3:
+    run: topk_k8_x8_s0_step90000
+    sha256: 0649e6eb81b62a6fbd118d856792295bc9ee3d17c54dd2735df269040767be28
+    check_seeds:                           # for the single-latent rule
+      1: {run: topk_k8_x8_s1_step90000, sha256: 82798132b4768056ad8474f7756d2ae23b2b21bb4278a0aee1765a507b4d4b7e}
+      2: {run: topk_k8_x8_s2_step90000, sha256: 51cde5bbc697d316d28c7abaf9d36714d75eb43764158f1da74af924027a939f}
+  L4:
+    run: topk_k8_x8_s0_step90000
+    sha256: 04b9c61e148aaa2893c02d616eb0c0333e6a965337ebecccf2557ac73b97da6a
+    check_seeds:                           # for the single-latent rule
+      1: {run: topk_k8_x8_s1_step90000, sha256: 0eb3d84bc2da706ffcb9d43234045b342196229c8740f0c870ef58ca50efbe74}
+      2: {run: topk_k8_x8_s2_step90000, sha256: e31ed473dcb475114b99b140e9e8d633930eec0c665992d376a16d31b7598880}
+dense_sites: [Cls0, Cls1]                    # no SAEs there: dense class-token activations
+qualifying:                                  # per-site single-latent tables (job 34689066)
+  dir: results/sae/part_seed0/length/job34689066
+  pattern: "{site}_step90000_qualifying.csv"
+batch_rows: 262144
+verify_rows: 20000
+seed: 0

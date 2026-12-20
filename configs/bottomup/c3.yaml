@@ -1,0 +1,17 @@
+# C3 on discovery (declared as C3; claims belong to freeze-2c). Runner: scripts/c3_class_token.py.
+# Everything is fit on half A and reported on half B (halves and B1's held-out surrogate scores
+# come from B1's surrogate_scores.parquet).
+part_run: part_seed0
+codes_freeze: freeze-1a
+b1_surrogate_scores: results/bottomup/B1/surrogate_scores.parquet
+sites: [Cls0, Cls1]
+n_pcs: 3                 # principal components the curve is traced in
+arc_nodes: 300           # k-means nodes for the curve (no logit used, except for its direction)
+score_knots: 40          # cubic spline in the score for E[x | score]; off-curve = x minus it
+off_pcs: 8               # main directions of the off-curve part (half A)
+label_bins: 50           # equal-count score bins (half A edges) for the label test
+min_per_class: 50        # a bin is used only with at least this many top and QCD jets
+n_boot: 200              # half-B bootstrap resamples for intervals
+seed: 0
+seeds: [0, 1, 2]         # curve seeds and regression seeds (spread)
+sensitivity_knots: [20, 80]  # the off-curve numbers recomputed with a coarser and a finer spline

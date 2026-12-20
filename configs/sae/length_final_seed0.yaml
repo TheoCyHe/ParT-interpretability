@@ -1,0 +1,8 @@
+# Qualifying-latent lists and metrics for all five 90k picks (analyze mode only).
+base: configs/sae/sweep_seed0.yaml
+sites: [L0, L1, L2, L3, L4]
+seeds: [0, 1, 2]
+picks: {L0: 2, L1: 8, L2: 8, L3: 8, L4: 8}
+n_steps: 90000
+snapshots: [90000]
+rule: {fvu_within: 0.02, count_within: 0.10, max_d_ce: 0.001, max_d_auc: 0.001}

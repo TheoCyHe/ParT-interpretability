@@ -1,0 +1,43 @@
+# C1: what makes the exception latents different? (docs/planning/guide-josh.md, section 2),
+# plus Josh's Dec 5 addition: the QCD-jet mass latents L4 #377 and #982 from B4.
+# Discovery only (jetsae.guard: declare_analysis("C1")). Runs on a laptop from the
+# freeze1a_seed0_discovery bundle (JETSAE_DATA = the unpacked bundle). Runner:
+# scripts/c1_exceptions.py. Outputs: results/atlas/part_seed0/discovery/c1/.
+part_run: part_seed0
+freeze: freeze-1a
+split: discovery
+seed: 0
+
+# Latents to characterize, each with the observable it is known for (its "target").
+targets:
+  - {site: L3, latent: 64, target: lead_pt_frac, why: "D1 exception, both classes"}
+  - {site: L3, latent: 60, target: tau32, why: "D1 exception, top jets (contrast)"}
+  - {site: L1, latent: 503, target: lead_pt_frac, why: "L1 D2 group (QCD k=1; top k=4)"}
+  - {site: L1, latent: 645, target: lead_pt_frac, why: "L1 D2 group (top k=4)"}
+  - {site: L1, latent: 995, target: lead_pt_frac, why: "L1 D2 group (top k=4)"}
+  - {site: L4, latent: 377, target: mass, why: "B4: QCD score and mass link (provisional)"}
+  - {site: L4, latent: 982, target: mass, why: "B4: QCD score and mass link (provisional)"}
+
+observables: [mass, multiplicity, lead_pt_frac, C1_b1, C2_b1, D2_b1, C1_b2, C2_b2, D2_b2, C3_b1, C3_b2, N3_b1, N3_b2, tau1, tau2, tau3, tau21, tau32]
+extra_jet_columns: [jet_pt]          # reported in the tuning table, not a target
+partial_controls:                    # partial rank correlation with the target given this
+  lead_pt_frac: mass
+  tau32: multiplicity
+  mass: multiplicity
+
+cross_partials:                      # (y, given z) pairs for every target's best summary
+  - [lead_pt_frac, mass]
+  - [mass, lead_pt_frac]
+  - [lead_pt_frac, multiplicity]
+  - [mass, multiplicity]
+  - [tau32, multiplicity]
+  - [C1_b1, mass]
+  - [mass, C1_b1]
+
+pool_size: 50                        # random comparison: SAE latents nearest in firing rate (log)
+token_jets_per_class: 20000          # jets (all their particles) for token-level correlations
+rank_edges: [0, 1, 3, 6, 11, 21, 41] # p_T-rank bins: 0 | 1-2 | 3-5 | 6-10 | 11-20 | 21-40 | 41+
+ptfrac_edges: [0.0, 0.01, 0.02, 0.05, 0.1, 0.2, 0.4]   # particle p_T share bins
+dr_edges: [0.0, 0.05, 0.1, 0.2, 0.4]                   # ΔR to the jet axis bins
+tuning_bins: 10                      # equal-count bins of the target for tuning curves
+n_boot: 200                          # Poisson bootstrap over jets for the targets' main numbers

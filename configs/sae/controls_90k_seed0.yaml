@@ -1,0 +1,22 @@
+# Controls, L1 baseline and extra SAE seeds at the Freeze 1 amendment picks (90k steps).
+# Training recipe, hold-out and b_dec init come from the sweep config, so each run differs
+# from the picked SAE only in what it is meant to vary. Label-free metrics only.
+base: configs/sae/sweep_seed0.yaml
+sites: [L0, L1, L2, L3, L4]          # no SAEs at Cls0/Cls1 (DECISIONS.md, Nov 25)
+picks:                               # [k, expansion], Freeze 1
+  L0: [8, 2]
+  L1: [8, 8]
+  L2: [8, 8]
+  L3: [8, 8]
+  L4: [8, 8]
+extra_seeds: [1, 2]                  # SAE seeds; the picked SAEs are seed 0
+match_threshold: 0.9                 # decoder cosine for "same latent" across SAE seeds
+random_part:                         # random-weight ParT control (configs/part/random_s0.yaml)
+  part_run: part_random_s0
+  checkpoint: random
+l1:                                  # ReLU + L1 baseline at matched sparsity
+  target_l0: 8
+  search_lambdas: [3.0e-4, 1.0e-3, 3.0e-3, 1.0e-2, 3.0e-2, 1.0e-1]
+  search_steps: 5000
+  accept_l0: [6.0, 10.0]             # one corrected full run if the first lands outside
+n_steps: 90000                       # all runs (picks, seeds, frozen decoder, L1, random ParT)

@@ -1,0 +1,177 @@
+# Freeze 2c: bottom-up claims C1, B3-SAE, C3, B3 (docs/PREREG.md, "Freeze 2c"; docs/DECISIONS.md,
+# "Dec 14, 2026 — Freeze 2c content, Freeze 3b dropped, writing plan" and "Freeze 2c"). Frozen
+# at the freeze-2c tag; after the tag nothing in this file changes.
+#
+# Runner: scripts/freeze2c_claims.py, one process per part (each declares its own analysis):
+#   inputs_c3  (C3; discovery only, once before the tag) C3's frozen fits from discovery half A
+#   inputs_b3  (B3; discovery only, once before the tag) the discovery EFPs, checked against B3's
+#              original file, and B3's frozen fits from discovery half A
+#   c1         (C1) C1-1..C1-7, with the C1 claim file below (its own decision code)
+#   b3s        (B3) B3S-1 and its secondary rows
+#   c3         (C3) C3-1, C3-2, C3-4 and secondary rows
+#   b3         (B3) the tested jets' 181 EFPs from raw particles; B3-1, B3-4 and secondary rows
+#   combine    claims.csv (column `holds` decides each primary claim) and run_info.json
+# Usage: sbatch scripts/slurm/freeze2c.sh <split> [parts...]   (default: c1 b3s c3 b3)
+# On discovery the same file checks the runner: C1 on all discovery jets (as its discovery run),
+# B3-SAE, C3 and B3 on half B (where their discovery values were measured).
+part_run: part_seed0
+seed: 0                      # every random draw: np.random.default_rng([seed, stream key])
+# tested jets: every one of the 18 observables defined (C3: and jet p_T; always defined)
+props: [mass, multiplicity, lead_pt_frac, C1_b1, C2_b1, D2_b1, C1_b2, C2_b2, D2_b2, C3_b1,
+        C3_b2, N3_b1, N3_b2, tau1, tau2, tau3, tau21, tau32]
+
+# The saved models are read only with the versions pinned in uv.lock (the runner stops otherwise)
+versions: {scikit-learn: "1.9.1", numpy: "2.4.6", joblib: "1.6.0", energyflow: "1.4.0"}
+
+settings:                    # the discovery runs' own settings files, unchanged
+  b3s: configs/bottomup/b3_sae.yaml   # B3-SAE: sites L3, L4; targets; random dictionaries seeds
+                                      # 1-3; summaries mean, max, ptw; k = 1..8; D2 k <= 4,
+                                      # margin 0.05; dense ridge alpha 1; 1,000 bootstrap resamples
+  c3: configs/bottomup/c3.yaml        # C3: 3 PCs, 300 nodes, curve seed 0, 40 knots, 8 off-curve
+                                      # directions, 50 label bins, >= 50 jets per class per bin
+  b3: configs/bottomup/b3.yaml        # B3: the 5 EFP sets (181 EFPs), B1's GBM settings
+
+c1:                          # C1's claims, bars and settings: their own claim file (unchanged
+                             # since Dec 6), decided by scripts/c1_claims.py's decide and
+                             # decide_partial. Seeds kept from C1's code: one generator from
+                             # configs/bottomup/c1.yaml's seed 0 draws the 20,000 jets per class
+                             # of C1-2 first.
+  claims: configs/validation/freeze2c_c1.yaml
+  texts:
+    C1-1: "In top jets, L3 #64's activation sits on the leading particle more than any ordinary latent of its firing rate (rank-0 share above its 50-latent pool's maximum)"
+    C1-2: "At the particle level, L3 #64's activation follows the particle's own share of the jet's p_T, more than ordinary latents do, in both classes (Spearman rho > 0 and >= pool 95th percentile + 0.05, top and QCD jets)"
+    C1-3: "In QCD jets, #64 is graded, not on/off: whole-jet readout of lead_pt_frac minus on/off readout >= 0.3"
+    C1-4: "L1 #645 fires only on soft particles: share of its activation on particles of p_T rank >= 21 is >= 0.9 in top and in QCD jets"
+    C1-6: "L4 #982 never sits on the leading particle: rank-0 share < 0.01 in top and in QCD jets"
+    C1-7: "In QCD jets, L4 #377 (mean) and #982 (frac_on) keep their link to mass with multiplicity held fixed: partial rank correlation <= -0.6 for each"
+
+b3s:                         # B3-SAE on the tested jets (decision F2 of the Dec 14 entry)
+  # disagreement = ParT's logit - B1's frozen GBM (frozen.b1.gbm) on every tested jet; the tested
+  # jets split 50/50 per class (stream b3s_split): choosing half (normal scores, probes chosen
+  # and fitted) and scoring half (normal scores, R2); scripts/b3_sae.py's run_site
+  claim_target: {target: disagreement, population: top}
+
+c3:
+  boot_seed: 0               # C3-4's bootstrap range: scripts/c3_class_token.py's own generator,
+                             # np.random.default_rng(0), 200 index draws made once for both sites
+
+b3:
+  efp_n_jobs: 16             # processes for the EFPs (values do not depend on it)
+  efp_max_rel_diff: 1.0e-5   # inputs_b3 stops if the discovery EFPs differ more from B3's file
+  heavy_qcd_cut: 150         # GeV; chosen on discovery half A by B3 (heavy-QCD check, no claim)
+  top5: [k05_009, k05_016, k2_009, k2_010, k2_004]       # top-top search, seed 0, in order
+  irc_safe_chosen: [b1_055, b1_058, b1_074, b1_084, b1_098, b05_003, b05_007]
+
+draws:
+  b3s_boot: 1000             # bootstrap resamples of the scoring half, nothing refitted
+  c3_boot: 200               # bootstrap resamples of the tested jets, C3-4's range
+  b3_pairs: 2000000          # random top-top, top-QCD (and QCD-QCD) pairs
+
+streams:                     # key of each draw's random stream (seed 0 for all)
+  b3s_split: 31              # B3S-1's 50/50 split per class (jetsae.freeze2c.split_choose_score)
+  b3s_boot: 3                # = scripts/b3_sae.py's bootstrap stream [0, 3]
+  b3_pairs: 99               # = scripts/b3_efp.py's Evaluator stream [0, 99]
+
+frozen:                      # every input that defines a model; sha256 checked by the runner
+  b1:                        # $JETSAE_DATA/<dir> (Bouchet); --b1-dir on a laptop
+    dir: bottomup/B1
+    gbm: {file: b1_score_gbm_seed0.joblib, sha256: fcb461b22a4252b63996f420f021e360f2753574b20b987dc3cd8699b61c2686}
+    manifest: {file: b1_models.json, sha256: f920a557f312d266dcfd041c8bfbff6207c4c8cecfc6203eaeca1b6aefeeb020}
+    # input parts only (discovery halves and B1's cross-fitted scores, as C3's and B3's runs)
+    scores: {file: surrogate_scores.parquet, sha256: c2c22e1da229f3e013180f2c6b84526f6b3b913b499d0a9c0e6d597766c42ad7}
+  c3_fits:                   # part inputs_c3, job 37263166; not committed; on Bouchet and Theo's laptop
+    under: JETSAE_DATA
+    file: freeze2c/job37263166/c3_fits.joblib
+    sha256: ecbf7765662a8a5d10c4c628a6f62ada786ad47c16a25c86e10f93c7d428b850
+  b3_fits:                   # part inputs_b3, job 37263166; not committed; on Bouchet and Theo's laptop
+    under: JETSAE_DATA
+    file: freeze2c/job37263166/b3_fits.joblib
+    sha256: 29a85c4730a6b9ceabd2d5dbb599f325ab61b95538317c4fbd836c341744ca4a
+  efp_catalogue:             # the 181 EFPs (graph, beta, kappa), B3's discovery run
+    file: results/bottomup/part_seed0/discovery/b3/local-b3/efp_catalogue.csv
+    sha256: 2152cd867b538b3fc24e347fad790b9c3cdbf41b60e7f570cb0868d910831ff6
+  josh_efp:                  # input part only: B3's original discovery EFPs (run local-b3)
+    under: JETSAE_DATA
+    file: bottomup/B3/efp_discovery_josh.parquet
+    sha256: f66e344762b6a4116582d7e03fd2f1771c872f734b4495f2edc2830a44e27147
+  half_a_sha256: 4d06ebac5c8bebb8eec7ba1f4e59b85a7192d19774e1269b653dd23f35ff554c
+
+claims:                      # primary (after C1-1..C1-7): each passes or fails alone; no correction
+  - id: B3S-1
+    part: b3s
+    text: "Declared null: ParT's top-jet disagreement with the 18-observable surrogate is not stored in a few SAE latents (D2 margin below 0.05 at L3 and at L4, top jets)"
+    checks:
+      - {name: "L3, top jets", stat: b3s_L3_disagreement_top_margin, op: "<", bar: 0.05, discovery: "+0.004 (original procedure)"}
+      - {name: "L4, top jets", stat: b3s_L4_disagreement_top_margin, op: "<", bar: 0.05, discovery: "-0.018 (original procedure)"}
+  - id: C3-1
+    part: c3
+    text: "Position along the class token's curve (frozen fit, geometry only) orders jets like the score: Spearman rho >= 0.99 in each class at Cls0 and Cls1"
+    checks:
+      - {name: "Cls0, top jets", stat: c3_Cls0_rho_position_score_top, op: ">=", bar: 0.99, discovery: "0.99998"}
+      - {name: "Cls0, QCD jets", stat: c3_Cls0_rho_position_score_qcd, op: ">=", bar: 0.99, discovery: "0.99810"}
+      - {name: "Cls1, top jets", stat: c3_Cls1_rho_position_score_top, op: ">=", bar: 0.99, discovery: "0.99999"}
+      - {name: "Cls1, QCD jets", stat: c3_Cls1_rho_position_score_qcd, op: ">=", bar: 0.99, discovery: "0.99988"}
+  - id: C3-2
+    part: c3
+    text: "The class token is one-dimensional: the off-curve part's share of its spread (frozen 40-knot spline) is at most 0.05% (0.0005) at Cls0 and at Cls1"
+    checks:
+      - {name: Cls0, stat: c3_Cls0_offcurve_share, op: "<=", bar: 0.0005, discovery: "0.000117 (0.012%)"}
+      - {name: Cls1, stat: c3_Cls1_offcurve_share, op: "<=", bar: 0.0005, discovery: "0.000154 (0.015%)"}
+  - id: C3-4
+    part: c3
+    text: "The off-curve part carries little label information beyond the score: within-bin AUC gain of the frozen classifier on score + whole off-curve part over score alone <= 0.05 at Cls0 and at Cls1"
+    checks:
+      - {name: Cls0, stat: c3_Cls0_label_gain_full, op: "<=", bar: 0.05, discovery: "+0.018"}
+      - {name: Cls1, stat: c3_Cls1_label_gain_full, op: "<=", bar: 0.05, discovery: "+0.011"}
+  - id: B3-1
+    part: b3
+    text: "Adding the 181 EFPs to the 18 observables barely improves the surrogate inside top jets: within-top R2 of the frozen GBM on 18 observables + 181 EFPs minus that of B1's frozen GBM < 0.02"
+    checks:
+      - {stat: b3_1_gain_r2_top, op: "<", bar: 0.02, discovery: "+0.0071 (0.8295 -> 0.8365)"}
+  - id: B3-4
+    part: b3
+    text: "The IRC-safe EFPs the search chose are not new: each frozen GBM predicts log(EFP) from the 18 observables at R2 >= 0.99, all tested jets, for all 7"
+    checks:
+      - {name: b1_055, stat: b3_4_b1_055_r2_all, op: ">=", bar: 0.99, discovery: "0.99975"}
+      - {name: b1_058, stat: b3_4_b1_058_r2_all, op: ">=", bar: 0.99, discovery: "0.99945"}
+      - {name: b1_074, stat: b3_4_b1_074_r2_all, op: ">=", bar: 0.99, discovery: "0.99974"}
+      - {name: b1_084, stat: b3_4_b1_084_r2_all, op: ">=", bar: 0.99, discovery: "0.99960"}
+      - {name: b1_098, stat: b3_4_b1_098_r2_all, op: ">=", bar: 0.99, discovery: "0.99975"}
+      - {name: b05_003, stat: b3_4_b05_003_r2_all, op: ">=", bar: 0.99, discovery: "0.99971"}
+      - {name: b05_007, stat: b3_4_b05_007_r2_all, op: ">=", bar: 0.99, discovery: "0.99970"}
+
+secondary:                   # reported next to their discovery values; no pass or fail
+  - {id: B3-SAE (QCD jets), part: b3s, text: "B3S-1's test in QCD jets: D2 margin at L3 and L4 (reference < 0.05)",
+     stats: [b3s_L3_disagreement_qcd_margin, b3s_L4_disagreement_qcd_margin], discovery: "L3 +0.017, L4 +0.027 (original procedure)"}
+  - {id: B3-SAE (details), part: b3s, text: "Top-jet disagreement: best k, SAE and best random R2 at it, bootstrap range of the margin",
+     stats: [b3s_L3_disagreement_top_best_k, b3s_L3_disagreement_top_sae_r2, b3s_L3_disagreement_top_best_random_r2, b3s_L3_disagreement_top_margin_lo, b3s_L3_disagreement_top_margin_hi,
+             b3s_L4_disagreement_top_best_k, b3s_L4_disagreement_top_sae_r2, b3s_L4_disagreement_top_best_random_r2, b3s_L4_disagreement_top_margin_lo, b3s_L4_disagreement_top_margin_hi],
+     discovery: "L3 k 3, 0.085 vs 0.081 [-0.001, +0.010]; L4 k 2, 0.079 vs 0.096 [-0.021, -0.012]"}
+  - {id: B3-SAE (reference lines), part: b3s, text: "Disagreement, each site and class: raw-coordinate margin over the best random dictionary (k <= 4), dense probe R2 (ridge on the mean activation), all-summaries ridge R2",
+     stats: [b3s_L3_disagreement_top_raw_margin_over_random, b3s_L3_disagreement_top_dense_r2, b3s_L3_disagreement_top_sae_all_ridge_r2,
+             b3s_L4_disagreement_top_raw_margin_over_random, b3s_L4_disagreement_top_dense_r2, b3s_L4_disagreement_top_sae_all_ridge_r2,
+             b3s_L3_disagreement_qcd_raw_margin_over_random, b3s_L3_disagreement_qcd_dense_r2, b3s_L3_disagreement_qcd_sae_all_ridge_r2,
+             b3s_L4_disagreement_qcd_raw_margin_over_random, b3s_L4_disagreement_qcd_dense_r2, b3s_L4_disagreement_qcd_sae_all_ridge_r2],
+     discovery: "top: raw +0.020 / +0.007, dense 0.245 / 0.294, ridge 0.357 / 0.406 (L3 / L4); QCD: raw +0.031 / +0.021, dense 0.316 / 0.343, ridge 0.440 / 0.481"}
+  - {id: B3-SAE (reference targets), part: b3s, text: "The same probes on the score (top and QCD jets) and on tau32 (top jets): D2 margin and dense R2",
+     stats: [b3s_L3_score_top_margin, b3s_L3_score_qcd_margin, b3s_L3_tau32_top_margin, b3s_L4_score_top_margin, b3s_L4_score_qcd_margin, b3s_L4_tau32_top_margin,
+             b3s_L3_score_top_dense_r2, b3s_L3_score_qcd_dense_r2, b3s_L3_tau32_top_dense_r2, b3s_L4_score_top_dense_r2, b3s_L4_score_qcd_dense_r2, b3s_L4_tau32_top_dense_r2],
+     discovery: "margins L3 -0.173 / +0.015 / -0.123, L4 -0.113 / -0.006 / -0.061; dense L3 0.934 / 0.957 / 0.621, L4 0.973 / 0.961 / 0.631"}
+  - {id: C3-3, part: c3, text: "In QCD jets the off-curve part is structured: R2 of the frozen GBM (seed 0) predicting the first off-curve direction from the 18 observables and jet p_T, QCD jets, Cls0 and Cls1 (reference >= 0.20)",
+     stats: [c3_Cls0_c3_3_r2_qcd, c3_Cls1_c3_3_r2_qcd], discovery: "0.32 / 0.30 (mean of 3 seeds)"}
+  - {id: C3-4 (details), part: c3, text: "Within-bin AUC with the score alone and with the whole off-curve part; bins and jets used; 200-resample bootstrap range of the label gain; gain from the 8 main off-curve directions",
+     stats: [c3_Cls0_auc_within_bin_score, c3_Cls0_auc_within_bin_full, c3_Cls0_label_gain_full_lo, c3_Cls0_label_gain_full_hi, c3_Cls0_label_gain_pcs8,
+             c3_Cls1_auc_within_bin_score, c3_Cls1_auc_within_bin_full, c3_Cls1_label_gain_full_lo, c3_Cls1_label_gain_full_hi, c3_Cls1_label_gain_pcs8,
+             c3_Cls0_label_n_bins, c3_Cls0_label_n_jets_in_bins],
+     discovery: "0.537 -> 0.554 (Cls0) / 0.548 (Cls1); ranges +0.003 to +0.033 / +0.000 to +0.028; 8 directions +0.008 / -0.004; 17 bins, 20,561 jets"}
+  - {id: B3-2, part: b3, text: "Gain in the top-top share from all 181 EFPs (2,000,000 random top-top pairs; reference < 0.01)",
+     stats: [b3_2_gain_toptop], discovery: "+0.0028"}
+  - {id: B3-3, part: b3, text: "Gain in the top-top share from the 5 EFPs chosen for top-top pairs (seed 0; reference < 0.005)",
+     stats: [b3_3_gain_toptop], discovery: "+0.0017"}
+  - {id: B3-5, part: b3, text: "Change in ADO from all 181 EFPs (2,000,000 random top-QCD pairs; reference |change| < 0.002)",
+     stats: [b3_5_change_ado], discovery: "+0.0003"}
+  - {id: B3-4 (top jets), part: b3, text: "B3-4's R2 on top jets only",
+     stats: [b3_4_b1_055_r2_top, b3_4_b1_058_r2_top, b3_4_b1_074_r2_top, b3_4_b1_084_r2_top, b3_4_b1_098_r2_top, b3_4_b05_003_r2_top, b3_4_b05_007_r2_top],
+     discovery: "0.9987-0.9997"}
+  - {id: Starting point, part: b3, text: "Within-top R2, top-top share and ADO of B1's frozen GBM on the tested jets",
+     stats: [b3_start_r2_top, b3_start_toptop, b3_start_ado], discovery: "0.8295, 0.8674, 0.98777 (Freeze 2b on validation: R2 0.829)"}

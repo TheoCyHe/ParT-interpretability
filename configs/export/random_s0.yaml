@@ -1,0 +1,36 @@
+# Discovery codes of the random-weight ParT control's SAEs (DECISIONS.md, Nov 26 "framing and
+# Freeze 2/3 direction", item C3). Not frozen: sha256 null means the hash is recorded in the
+# manifest but not checked. Not shared (bundle: false). Same layout as the Freeze 1a export.
+part_run: part_random_s0
+freeze: none (control)
+out_subdir: codes/control/part_random_s0
+splits: [discovery]
+picks:
+  L0:
+    run: topk_k8_x2_s0_step90000
+    sha256: null
+    check_seeds: {1: {run: topk_k8_x2_s1_step90000, sha256: null}, 2: {run: topk_k8_x2_s2_step90000, sha256: null}}
+  L1:
+    run: topk_k8_x8_s0_step90000
+    sha256: null
+    check_seeds: {1: {run: topk_k8_x8_s1_step90000, sha256: null}, 2: {run: topk_k8_x8_s2_step90000, sha256: null}}
+  L2:
+    run: topk_k8_x8_s0_step90000
+    sha256: null
+    check_seeds: {1: {run: topk_k8_x8_s1_step90000, sha256: null}, 2: {run: topk_k8_x8_s2_step90000, sha256: null}}
+  L3:
+    run: topk_k8_x8_s0_step90000
+    sha256: null
+    check_seeds: {1: {run: topk_k8_x8_s1_step90000, sha256: null}, 2: {run: topk_k8_x8_s2_step90000, sha256: null}}
+  L4:
+    run: topk_k8_x8_s0_step90000
+    sha256: null
+    check_seeds: {1: {run: topk_k8_x8_s1_step90000, sha256: null}, 2: {run: topk_k8_x8_s2_step90000, sha256: null}}
+dense_sites: [Cls0]                   # supplies jets/discovery.parquet (label, random-model logit)
+qualifying:                           # dir set on the command line (--qualifying-dir)
+  dir: null
+  pattern: "{site}_qualifying.csv"
+bundle: false
+batch_rows: 262144
+verify_rows: 20000
+seed: 0

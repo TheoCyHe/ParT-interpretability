@@ -1,0 +1,54 @@
+# B3-SAE: is ParT's disagreement with B1's surrogate packaged in a few SAE latents, more than in
+# a few random ones? Discovery only. Plan approved by Theo on Dec 9, 2026 (decisions 1-5 and
+# defaults in the plan; handling of normal scores, cross-fitted targets, dense fraction and flags
+# as proposed). Runner: scripts/b3_sae.py; job: scripts/slurm/b3_sae.sh.
+part_run: part_seed0
+freeze: freeze-1a            # Freeze 1a SAEs and codes
+seed: 0
+sites: [L3, L4]
+
+b1:                          # B1's cross-fitted surrogate scores (B1.md section 2.6)
+  path: bottomup/B1/surrogate_scores.parquet      # relative to $JETSAE_DATA
+  sha256: c2c22e1da229f3e013180f2c6b84526f6b3b913b499d0a9c0e6d597766c42ad7
+  expect: {n_jets: 99354, n_half_a: 40000, n_missing: 1}   # 1 discovery jet has an undefined observable
+
+# disagreement = part_logit − surrogate_score; score = part_logit. bar: false = reference, no D2 bar
+targets:
+  - {target: disagreement, population: top, main: true}
+  - {target: disagreement, population: qcd}
+  - {target: score, population: top, bar: false}
+  - {target: score, population: qcd, bar: false}
+  - {target: tau32, population: top, bar: false}
+
+random_dict_seeds: [1, 2, 3]  # random TopK dictionaries, as in the atlas
+
+probe:
+  summaries: [mean, max, ptw]
+  k_max: 8
+  alpha: 1.0                  # dense ridge on the mean activation, as part B
+  n_boot: 1000                # resamples of half-B jets, nothing refitted
+  # targets → normal scores within each half × population; choose and fit on half A, score on half B
+
+d2:                           # rule D2 (docs/ATLAS.md, part B), unchanged
+  k_max: 4
+  margin: 0.05
+
+flags:                        # latents already described elsewhere, flagged in chosen.csv
+  hand:
+    L4:
+      377: "C1/B4-3: QCD mass pair (#377 + #982); hard core particles"
+      982: "C1/B4-3: QCD mass pair; soft particles near the core"
+      565: "#565 group (B4-5, B4-6; tau32 top)"
+      206: "#565 group"
+      448: "#565 group"
+      285: "#565 group"
+    L3:
+      60: "C1: L3 #60 (tau32; on/off on a few particles of 3-prong-like jets)"
+      64: "C1: L3 #64 (leading-particle share)"
+      159: "B4-8 tau32 family seed"
+      136: "B4-8 tau32 family seed"
+      285: "B4-8 tau32 family seed"
+  fs4_groups:
+    L3: results/atlas/part_seed0/job34916140/structure/fs4_groups.csv
+    L4: results/atlas/part_seed0/job34916141/structure/fs4_groups.csv
+  b4_top_latents: results/bottomup/part_seed0/discovery/b4_attr/job35474359/top_latents.csv

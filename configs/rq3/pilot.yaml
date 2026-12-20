@@ -1,0 +1,65 @@
+# RQ3 pilot on `discovery` (DECISIONS.md, Nov 28 "RQ3 pilot design"). Builds and debugs the
+# causal arms before Freeze 3; every output is labelled "discovery pilot". `causal` stays
+# locked (jetsae.guard). Read by scripts/rq3_pilot.py.
+part_run: part_seed0
+split: discovery            # never `causal` here
+label: discovery pilot
+seed: 0
+n_per_class: 20000          # random discovery jets per class
+batch_size: 512
+inputs: configs/rq3/inputs.yaml   # saved pattern statistics + fs4 groups (hash-checked)
+
+# Arms to run (scripts/rq3_pilot.py --arms overrides): single group leace conditional ridge span scan
+arms: [single, group, leace, conditional, ridge, span, scan]
+
+single:                     # arm 1: switch off one latent at its own site, SAE error kept
+  targets: [[L3, 60], [L3, 64], [L4, 565], [L2, 205]]
+  n_controls: 200           # nearest in (log firing rate, log strength when on)
+
+group:                      # arm 2: subtract each member's contribution at L4
+  latents: [565, 206, 448, 285]
+  n_controls: 200
+
+leace:                      # arm 3: particle-level LEACE at L4, raw (z) targets
+  n_controls: 100           # random LEACE-shaped edits, size matched per jet
+  variants:
+    - {prop: tau32, stats: per_class}   # each jet erased with its own class's statistics (main)
+    - {prop: tau32, stats: pooled}      # one eraser for all jets (no label at edit time)
+    - {prop: tau32, stats: top}         # top-jet statistics applied to every jet
+    - {prop: mass, stats: per_class}
+    - {prop: mass, stats: pooled}
+
+conditional:                # arm 4: tau32 beyond mass (and beyond mass + multiplicity), per class
+  n_controls: 100
+  variants:
+    - {prop: tau32, given: [mass]}
+    - {prop: tau32, given: [mass, multiplicity]}
+
+ridge:                      # arm 5: remove the ridge-weight direction (expected null)
+  n_controls: 100           # random directions, size matched per jet
+  alpha: 1.0                # part B's penalty (standardized features, normal-score target)
+  targets: [[tau32, top], [mass, qcd]]
+  pattern_contrast: true    # also remove each pattern direction the same way
+
+span:                       # arm 6: project out the fs4 span (orthogonal, centered on pooled mean)
+  targets: [[tau32, top], [mass, top], [mass, qcd]]
+  n_random: 100             # uniformly random spans of the same rank
+  n_sae_groups: 100         # rate-matched random SAE groups' spans (extra comparison)
+
+scan:                       # arm 7 (exploratory): switch off each L4 latent in turn
+  n_top: 10
+
+checks:                     # manipulation checks after each erasure / removal
+  props: [tau32, mass, N3_b2, multiplicity]
+  n_particles: 100000       # particle sample (half train jets, half test jets) per class
+  mlp_hidden: 64
+  mlp_epochs: 40
+  n_control_checks: 5       # also check this many controls per LEACE / conditional variant
+  mlp_split_summaries: true # also MLP on the jet mean alone and the jet max alone (added after
+                            # jobs 34946250-1, which ran without it)
+
+correlations:               # within-class score–property correlations tracked (Spearman)
+  - [tau32, top]
+  - [mass, qcd]
+  - [mass, top]
+  - [tau32, qcd]
